@@ -32,6 +32,7 @@ interface PanelProps {
   onJoints: (value: boolean) => void;
   onBedroom: (value: boolean) => void;
   onVent: (value: boolean) => void;
+  onInsulation: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -43,7 +44,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -88,6 +89,13 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>
             Magamistoa sisustus
             <small>Voodi ja riidekapp esimese korruse magamistoas.</small>
+          </span>
+        </label>
+        <label className={params.showInsulation ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showInsulation} onChange={(event) => onInsulation(event.target.checked)} />
+          <span>
+            Soojustus
+            <small>Vill posti, tala ja penni vahel. Välja lülitades kaob see ka lõikeloendist.</small>
           </span>
         </label>
         <label className={params.showVent ? "choice on" : "choice"}>

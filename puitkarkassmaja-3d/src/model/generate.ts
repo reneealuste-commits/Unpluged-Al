@@ -104,7 +104,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     );
   }
 
-  const members = b.members;
+  const members = p.showInsulation ? b.members : b.members.filter((member) => member.name !== "Soojustusmaterjalid");
   const joistLengths = members
     .filter((m) => m.name === "Põrandatalad 45x220" && (m.lengthMm ?? 0) > 1500)
     .map((m) => m.lengthMm ?? 0)

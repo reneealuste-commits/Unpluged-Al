@@ -63,6 +63,8 @@ export interface Params {
   showBedroom: boolean;
   /** Supply and extract ducts under the ceiling. */
   showVent: boolean;
+  /** Cavity insulation. On by default; turning it off removes the batts from the model and the cut list. */
+  showInsulation: boolean;
 }
 
 export interface BoxPart {

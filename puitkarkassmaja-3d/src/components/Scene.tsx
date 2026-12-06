@@ -3,7 +3,7 @@ import { ShadowEnvelope } from "./ShadowEnvelope";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
-import type { HouseModel, LayerId, Member, Pile, PrismPart } from "../model/types";
+import type { HouseModel, JointFocus, LayerId, Member, Pile, PrismPart } from "../model/types";
 import { PILE_OFFSET, PILE_OPACITY } from "../model/types";
 
 interface DrawBox {
@@ -24,13 +24,27 @@ interface DrawPrism {
 
 const PILES = Object.keys(PILE_OFFSET) as Pile[];
 
-function useDraw(model: HouseModel, layers: Record<LayerId, boolean>, selectedId: string | null) {
+function useDraw(model: HouseModel, layers: Record<LayerId, boolean>, selectedId: string | null, focus: JointFocus | null) {
   return useMemo(() => {
     const boxes = new Map<Pile, DrawBox[]>();
     const prisms: DrawPrism[] = [];
     for (const pile of PILES) boxes.set(pile, []);
     for (const member of model.members) {
-      if (!layers[member.layer] || member.id === selectedId) continue;
+      if (focus) {
+        const named = focus.keep.some((key) => member.name.startsWith(key));
+        const near = member.boxes.some((box) => {
+          const dx = box.position[0] - focus.target[0];
+          const dy = box.position[1] - focus.target[1];
+          const dz = box.position[2] - focus.target[2];
+          return dx * dx + dy * dy + dz * dz < 9;
+        }) || member.prisms.some((prism) => {
+          const dx = prism.position[0] - focus.target[0];
+          const dy = prism.position[1] - focus.target[1];
+          const dz = prism.position[2] - focus.target[2];
+          return dx * dx + dy * dy + dz * dz < 9;
+        });
+        if (!named || !near) continue;
+      } else if (!layers[member.layer] || member.id === selectedId) continue;
       for (const box of member.boxes) {
         const pile = box.glass ? "seinad-klaas" : member.pile;
         boxes.get(pile)!.push({
@@ -48,7 +62,7 @@ function useDraw(model: HouseModel, layers: Record<LayerId, boolean>, selectedId
       }
     }
     return { boxes, prisms };
-  }, [model, layers, selectedId]);
+  }, [model, layers, selectedId, focus]);
 }
 
 const SHADOW_PILES = new Set<Pile>(["seinad", "seinad-kile", "katus", "katus-kile", "porand", "korrus", "lagi", "aknad", "terrass", "vundament"]);
@@ -225,6 +239,13 @@ function Mover({
   return <group ref={ref}>{children}</group>;
 }
 
+function yawPoint(point: [number, number, number], facingDeg: number): [number, number, number] {
+  const theta = ((facingDeg - 180) * Math.PI) / 180;
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  return [point[0] * c + point[2] * s, point[1], -point[0] * s + point[2] * c];
+}
+
 function CameraRig({
   cameraPos,
   target,
@@ -236,16 +257,33 @@ function CameraRig({
 }) {
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls) as { target: THREE.Vector3; update: () => void } | null;
-  const pose = useRef({ cameraPos, target });
-  pose.current = { cameraPos, target };
+  const from = useRef(new THREE.Vector3());
+  const fromTarget = useRef(new THREE.Vector3());
+  const progress = useRef(1);
+  const key = `${token}|${cameraPos.join(",")}|${target.join(",")}`;
   useEffect(() => {
-    const next = pose.current;
-    camera.position.set(next.cameraPos[0], next.cameraPos[1], next.cameraPos[2]);
+    from.current.copy(camera.position);
+    fromTarget.current.copy(controls?.target ?? new THREE.Vector3());
+    progress.current = 0;
+  }, [key, camera, controls]);
+  useFrame((_, delta) => {
+    if (progress.current >= 1) return;
+    progress.current = Math.min(1, progress.current + delta * 1.15);
+    const k = 1 - (1 - progress.current) ** 3;
+    camera.position.set(
+      from.current.x + (cameraPos[0] - from.current.x) * k,
+      from.current.y + (cameraPos[1] - from.current.y) * k,
+      from.current.z + (cameraPos[2] - from.current.z) * k,
+    );
     if (controls) {
-      controls.target.set(next.target[0], next.target[1], next.target[2]);
+      controls.target.set(
+        fromTarget.current.x + (target[0] - fromTarget.current.x) * k,
+        fromTarget.current.y + (target[1] - fromTarget.current.y) * k,
+        fromTarget.current.z + (target[2] - fromTarget.current.z) * k,
+      );
       controls.update();
     }
-  }, [token, controls, camera]);
+  });
   return null;
 }
 
@@ -337,6 +375,7 @@ function World({
   facingDeg,
   azimuthDeg,
   altitudeDeg,
+  focus,
   onSelect,
 }: {
   model: HouseModel;
@@ -347,16 +386,20 @@ function World({
   facingDeg: number;
   azimuthDeg: number;
   altitudeDeg: number;
+  focus: JointFocus | null;
   onSelect: (id: string) => void;
 }) {
-  const draw = useDraw(model, layers, selectedId);
+  const draw = useDraw(model, layers, selectedId, focus);
+  const look = focus
+    ? { camera: yawPoint(focus.eye, facingDeg), target: yawPoint(focus.target, facingDeg) }
+    : { camera: model.camera, target: model.target };
   const selected = model.members.find((member) => member.id === selectedId && layers[member.layer]) ?? null;
   const night = altitudeDeg <= 0;
   const house = (
     <group rotation={[0, ((facingDeg - 180) * Math.PI) / 180, 0]}>
       {PILES.map((pile) => (
         <Mover key={pile} offset={PILE_OFFSET[pile]} enabled={exploded}>
-          <BoxPile items={draw.boxes.get(pile) ?? []} opacity={PILE_OPACITY[pile]} onSelect={onSelect} />
+          <BoxPile items={draw.boxes.get(pile) ?? []} opacity={focus ? Math.max(PILE_OPACITY[pile], 0.92) : PILE_OPACITY[pile]} onSelect={onSelect} />
           {draw.prisms
             .filter((prism) => prism.pile === pile)
             .map((prism) => (
@@ -417,7 +460,7 @@ function World({
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
       />
-      <CameraRig cameraPos={model.camera} target={model.target} token={resetToken} />
+      <CameraRig cameraPos={look.camera} target={look.target} token={resetToken} />
     </>
   );
 }
@@ -431,6 +474,7 @@ export function SceneView(props: {
   facingDeg: number;
   azimuthDeg: number;
   altitudeDeg: number;
+  focus: JointFocus | null;
   onSelect: (id: string | null) => void;
 }) {
   const picked = useRef(0);
@@ -454,6 +498,7 @@ export function SceneView(props: {
         facingDeg={props.facingDeg}
         azimuthDeg={props.azimuthDeg}
         altitudeDeg={props.altitudeDeg}
+        focus={props.focus}
         onSelect={(id) => {
           picked.current = performance.now();
           props.onSelect(id);

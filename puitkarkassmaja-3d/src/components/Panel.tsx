@@ -30,6 +30,8 @@ interface PanelProps {
   onWindowAdd: (wall: WallId, floor: 1 | 2) => void;
   onWindowsReset: () => void;
   onJoints: (value: boolean) => void;
+  focusId: string | null;
+  onFocus: (id: string | null) => void;
 }
 
 const WALLS: Array<{ id: WallId; label: string }> = [
@@ -39,7 +41,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -86,6 +88,14 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <small>Ankrupoldid, niiskustõke, naelutusnurgad, kruvid ja korstnaplekk. Üldised poekaubad, ilma margita.</small>
           </span>
         </label>
+        <div className="win-list">
+          {model.joints.map((joint) => (
+            <button key={joint.id} type="button" className={focusId === joint.id ? "on" : ""} onClick={() => onFocus(focusId === joint.id ? null : joint.id)}>
+              {joint.label}
+              <small>{joint.text}</small>
+            </button>
+          ))}
+        </div>
         <h3>Katus</h3>
         <p className="fine">Kalle muudab ainult harja kõrgust ja sarika pikkust. Räästas ja viil on eraldi, roovid jäävad räästa suhtes paigale.</p>
         <div className="fields">

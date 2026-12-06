@@ -89,7 +89,13 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang);
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
-  if (p.showJoints) buildJoints(b, L, W, lv.yWallTop, chase, p.rafterCC, p.vergeOverhang);
+  const esikWin = walls.windows.find((win) => win.id === "w-esik");
+  if (p.showJoints) {
+    buildJoints(
+      b, L, W, lv.yWallTop, lv.yFl1, chase, p.rafterCC, p.vergeOverhang,
+      esikWin?.at ?? 700, esikWin?.widthMm ?? 1000, esikWin?.sillMm ?? 900,
+    );
+  }
 
   const members = b.members;
   const joistLengths = members
@@ -147,7 +153,39 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     },
     windows: walls.windows,
     daylight: walls.daylight,
+    joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin),
   };
+}
+
+function jointViews(
+  L: number,
+  yWallTop: number,
+  yFloor: number,
+  chimneyX: number,
+  chimneyZ: number,
+  shift: { x: number; y: number; z: number },
+  esik: { at: number; widthMm: number; sillMm: number } | undefined,
+): import("./types").JointFocus[] {
+  const p = (x: number, y: number, z: number): [number, number, number] => [
+    (x + shift.x) / 1000,
+    (y + shift.y) / 1000,
+    (z + shift.z) / 1000,
+  ];
+  const look = (target: [number, number, number], dx: number, dy: number, dz: number): [number, number, number] => [
+    target[0] + dx, target[1] + dy, target[2] + dz,
+  ];
+  const sill = p(120, 30, 120);
+  const rafter = p(L * 0.32, yWallTop + 40, 50);
+  const flash = p(chimneyX, yWallTop + 500, chimneyZ);
+  const vapour = p(1400, yFloor + 1400, 180);
+  const win = p((esik?.at ?? 700) + (esik?.widthMm ?? 1000) / 2, yFloor + (esik?.sillMm ?? 900), 40);
+  return [
+    { id: "sill", label: "Alustala vundamendil", text: "Niiskustõke betooni ja puidu vahel, ankrupolt läbi alustala.", target: sill, eye: look(sill, 0.85, 0.45, 0.7), keep: ["Alustala", "Vundament", "Ankrupolt", "Niiskustõke"] },
+    { id: "rafter", label: "Sarikas ülemise vöö küljes", text: "Naelutusnurk ja puidukruvid seovad sarika ülemise vööga.", target: rafter, eye: look(rafter, 0.7, 0.35, -0.85), keep: ["Katusesarikad", "Naelutusnurk", "Puidukruvi", "Pruss 45x145"] },
+    { id: "flash", label: "Korstnaplekk", text: "Plekk pöördub korstna külge üles ja juhib vee aluskattele.", target: flash, eye: look(flash, 1.1, 0.45, 0.8), keep: ["Korsten", "Korstnaplekk", "Katusesarikad"] },
+    { id: "vapour", label: "Aurutõkke ülekate", text: "Kaks kileriba kattuvad ja teip sulgeb jätku soojal poolel.", target: vapour, eye: look(vapour, 0.2, 0.15, 0.9), keep: ["Aurutõkkepaber", "Aurutõkke teip"] },
+    { id: "sillwin", label: "Akna piirdelaud", text: "Lengi ja seina vahe on tihendatud. Kuivas ruumis akrüül.", target: win, eye: look(win, 0.15, 0.25, -0.9), keep: ["Uksed, Aknad", "Sillus", "Aknatihend"] },
+  ];
 }
 
 function chimneyChase(L: number, W: number, rafterCC: number, verge: number): Chase {

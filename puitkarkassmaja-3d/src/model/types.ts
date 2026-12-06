@@ -159,6 +159,17 @@ export interface DaylightRoom {
   windows: DaylightWindow[];
 }
 
+export interface JointFocus {
+  id: string;
+  label: string;
+  text: string;
+  /** Metres in house space, before the facing rotation. */
+  target: [number, number, number];
+  eye: [number, number, number];
+  /** Member names to keep. A piece must also sit near the target. */
+  keep: string[];
+}
+
 export interface HouseModel {
   members: Member[];
   params: Params;
@@ -169,6 +180,7 @@ export interface HouseModel {
   stair: StairInfo;
   windows: WindowInfo[];
   daylight: DaylightRoom[];
+  joints: JointFocus[];
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

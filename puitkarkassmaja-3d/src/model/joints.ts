@@ -9,9 +9,13 @@ export function buildJoints(
   L: number,
   W: number,
   yWallTop: number,
+  yFloor: number,
   chase: Chase,
   rafterCC: number,
   verge: number,
+  windowAt: number,
+  windowWidth: number,
+  windowSill: number,
 ) {
   const bolt = (x: number, z: number) => {
     addPiece(b, {
@@ -125,4 +129,38 @@ export function buildJoints(
       sz,
     });
   }
+
+  addRun(b, {
+    name: "Aurutõkke teip",
+    section: "60 mm",
+    color: "#f2e7a4",
+    layer: "kiled",
+    pile: "seinad-kile",
+    kind: "membrane",
+    note: "Ülekate vähemalt 100 mm, teip katab jätku",
+    axis: "x",
+    from: 500,
+    to: Math.min(L - 500, 2200),
+    cx: 0,
+    cy: yFloor + 1400,
+    cz: 170,
+    sx: 1,
+    sy: 8,
+    sz: 60,
+  });
+  addPiece(b, {
+    name: "Aknatihend",
+    section: "akrüül",
+    color: "#f7f7f5",
+    layer: "aknad",
+    pile: "aknad",
+    kind: "sheet",
+    note: "Akna lengi ja seina vahe. Kuivas ruumis akrüül, märjas ruumis silikoon.",
+    cx: windowAt + windowWidth / 2,
+    cy: yFloor + windowSill + 8,
+    cz: 36,
+    sx: Math.max(200, windowWidth - 40),
+    sy: 8,
+    sz: 12,
+  });
 }

@@ -6,7 +6,7 @@ import { DEFAULT_PARAMS } from "./model/constants";
 import { generateHouse } from "./model/generate";
 import { computeQuantities, identicalCount } from "./model/quantities";
 import { compassName, hourLabel, litFloorShare, solarPosition } from "./model/sun";
-import { LAYER_ORDER, type LayerId, type Params } from "./model/types";
+import { LAYER_ORDER, type JointFocus, type LayerId, type Params } from "./model/types";
 import type { PlacedWindow } from "./model/windows";
 
 const DEFAULT_LAYERS: Record<LayerId, boolean> = {
@@ -34,6 +34,7 @@ export function App() {
   const [sun, setSun] = useState({ hour: 13, day: 172, facing: 180 });
   const [edits, setEdits] = useState<PlacedWindow[] | null>(null);
   const [windowId, setWindowId] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
 
   const model = useMemo(() => generateHouse(params, edits), [params, edits]);
   const solar = useMemo(() => solarPosition(sun.day, sun.hour), [sun.day, sun.hour]);
@@ -43,6 +44,7 @@ export function App() {
   );
   const report = useMemo(() => computeQuantities(model.members), [model]);
   const selected = model.members.find((member) => member.id === selectedId) ?? null;
+  const focus: JointFocus | null = model.joints.find((joint) => joint.id === focusId) ?? null;
 
   useEffect(() => {
     setSelectedId(null);
@@ -93,6 +95,7 @@ export function App() {
           facingDeg={sun.facing}
           azimuthDeg={solar.azimuthDeg}
           altitudeDeg={solar.altitudeDeg}
+          focus={focus}
           onSelect={(id) => {
             setSelectedId(id);
             if (!id) {
@@ -121,7 +124,7 @@ export function App() {
               <span>Üks sõrm pöörab, kaks sõrme suumib ja nihutab. Päike {hourLabel(sun.hour)}, {Math.round(solar.altitudeDeg)}°, fassaad {compassName(sun.facing)}.</span>
             </div>
             <div className="hud-actions">
-              <button type="button" className="btn" onClick={() => setResetToken((n) => n + 1)}>
+              <button type="button" className="btn" onClick={() => { setFocusId(null); setResetToken((n) => n + 1); }}>
                 Lähtesta vaade
               </button>
               <button
@@ -217,6 +220,12 @@ export function App() {
           setWindowId(null);
         }}
         onJoints={(value) => setParams((current) => ({ ...current, showJoints: value }))}
+        focusId={focusId}
+        onFocus={(id) => {
+          setFocusId(id);
+          setExploded(false);
+          if (id) setParams((current) => (current.showJoints ? current : { ...current, showJoints: true }));
+        }}
         onSelect={(id) => {
           setSelectedId(id);
           const member = model.members.find((item) => item.id === id);

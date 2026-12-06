@@ -1,0 +1,91 @@
+import type { Params } from "./types";
+
+export const DEFAULT_PARAMS: Params = {
+  length: 9000,
+  width: 6000,
+  wallHeight: 2500,
+  pitch: 42,
+  studCC: 600,
+  joistCC: 600,
+  rafterCC: 900,
+};
+
+export const LIMITS = {
+  length: [5400, 15000],
+  width: [4200, 12000],
+  wallHeight: [2300, 3200],
+  pitch: [22, 55],
+  studCC: [300, 1200],
+  joistCC: [300, 1200],
+  rafterCC: [400, 1200],
+} as const;
+
+/** Longest single piece before an axis-aligned member is split. */
+export const STOCK_MM = 5400;
+
+export const EAVE_MM = 450;
+export const VERGE_MM = 300;
+export const BATTEN_CC_MM = 340;
+export const FOUNDATION_W_MM = 300;
+export const FOUNDATION_D_MM = 500;
+export const FOUNDATION_OUT_MM = 40;
+export const ALUSTALA_H_MM = 100;
+export const ALUSTALA_W_MM = 200;
+export const STUD_T_MM = 50;
+export const STUD_D_MM = 150;
+export const INT_D_MM = 100;
+export const FLOOR_JOIST_T_MM = 63;
+export const FLOOR_JOIST_H_MM = 200;
+export const CEIL_JOIST_H_MM = 200;
+export const RAFTER_D_MM = 150;
+export const BOARD_T_MM = 28;
+export const BOARD_W_MM = 95;
+export const CLADDING_T_MM = 21;
+export const LINING_T_MM = 15;
+export const WIND_BOARD_T_MM = 25;
+export const VENT_MM = 25;
+export const INSUL_WALL_MM = 150;
+
+export const C = {
+  concrete: "#aeb6bb",
+  alu: "#6b4330",
+  stud: "#e0b56e",
+  studIn: "#f0d2a4",
+  nog: "#c48a4a",
+  joistF: "#a86b3d",
+  joistC: "#c4844f",
+  rafter: "#d4894a",
+  batten: "#efd3aa",
+  board: "#f4e2c6",
+  boardUnder: "#d7b48a",
+  treated: "#7f8f5e",
+  treatedDark: "#5e6c46",
+  cladding: "#f7f3ec",
+  lining: "#fffaf3",
+  windBoard: "#c9d6a6",
+  vapour: "#f4e7b5",
+  windMem: "#6e8c99",
+  underlay: "#3c4b5a",
+  tile: "#9d4036",
+  insul: "#ffe08a",
+  glass: "#c5eaf2",
+  frame: "#f6f3ed",
+  door: "#6b422c",
+  doorFrame: "#8d5a3a",
+  chimney: "#8a403c",
+  ridge: "#8d5a34",
+  post: "#6a5038",
+};
+
+export function clampParams(p: Params): Params {
+  const n = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(Number.isFinite(v) ? v : a)));
+  return {
+    length: n(p.length, LIMITS.length[0], LIMITS.length[1]),
+    width: n(p.width, LIMITS.width[0], LIMITS.width[1]),
+    wallHeight: n(p.wallHeight, LIMITS.wallHeight[0], LIMITS.wallHeight[1]),
+    pitch: n(p.pitch, LIMITS.pitch[0], LIMITS.pitch[1]),
+    studCC: n(p.studCC, LIMITS.studCC[0], LIMITS.studCC[1]),
+    joistCC: n(p.joistCC, LIMITS.joistCC[0], LIMITS.joistCC[1]),
+    rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),
+  };
+}

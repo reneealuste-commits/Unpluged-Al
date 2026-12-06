@@ -1,0 +1,142 @@
+export type LayerId =
+  | "vundament"
+  | "porand"
+  | "seinad"
+  | "lagi"
+  | "katus"
+  | "terrass"
+  | "kiled";
+
+/** Draw bucket. Sheets of a host layer explode a step further than the frame. */
+export type Pile =
+  | "vundament"
+  | "porand"
+  | "porand-kile"
+  | "seinad"
+  | "seinad-kile"
+  | "seinad-klaas"
+  | "lagi"
+  | "lagi-kile"
+  | "katus"
+  | "katus-kile"
+  | "terrass";
+
+export type Kind =
+  | "timber"
+  | "sheet"
+  | "membrane"
+  | "insulation"
+  | "roofing"
+  | "concrete"
+  | "masonry"
+  | "opening";
+
+export interface Params {
+  /** Maja pikkus, mm, välisseina välispinnast. */
+  length: number;
+  /** Maja laius, mm. */
+  width: number;
+  /** Välisseina posti pikkus alumise ja ülemise vöö vahel, mm. */
+  wallHeight: number;
+  /** Katuse kalle, kraadi. */
+  pitch: number;
+  studCC: number;
+  joistCC: number;
+  rafterCC: number;
+}
+
+export interface BoxPart {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  size: [number, number, number];
+  color: string;
+  glass?: boolean;
+}
+
+export interface PrismPart {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  /** Meters. Base along local X, height along local Y, thickness along local Z. */
+  base: number;
+  height: number;
+  depth: number;
+  color: string;
+}
+
+export interface Member {
+  id: string;
+  /** Exact Estonian label from the diagram, or a documented addition. */
+  name: string;
+  layer: LayerId;
+  pile: Pile;
+  kind: Kind;
+  /** Cross-section "50x150" or opening "900×2100". */
+  section: string;
+  lengthMm?: number;
+  areaM2?: number;
+  volumeM3: number;
+  treated?: boolean;
+  note?: string;
+  color: string;
+  boxes: BoxPart[];
+  prisms: PrismPart[];
+}
+
+export interface HouseStats {
+  ridgeHeightMm: number;
+  floorToCeilingMm: number;
+  rafterLengthMm: number;
+  floorSpanMm: number;
+  studSpacingMm: number;
+  joistSpacingMm: number;
+  rafterSpacingMm: number;
+  memberCount: number;
+  timberVolumeM3: number;
+}
+
+export interface HouseModel {
+  members: Member[];
+  params: Params;
+  camera: [number, number, number];
+  target: [number, number, number];
+  warnings: string[];
+  stats: HouseStats;
+}
+
+export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [
+  { id: "vundament", label: "Vundament ja alustala", short: "Vundament" },
+  { id: "porand", label: "Põrand", short: "Põrand" },
+  { id: "seinad", label: "Seinad", short: "Seinad" },
+  { id: "lagi", label: "Lagi", short: "Lagi" },
+  { id: "katus", label: "Katus", short: "Katus" },
+  { id: "terrass", label: "Terrass", short: "Terrass" },
+  { id: "kiled", label: "Plaadid ja kiled", short: "Plaadid" },
+];
+
+export const PILE_OFFSET: Record<Pile, [number, number, number]> = {
+  vundament: [0, 0, 0],
+  porand: [0, 0.55, 0],
+  "porand-kile": [0, 0.28, 0],
+  seinad: [0, 1.2, 0],
+  "seinad-kile": [0, 1.7, 0],
+  "seinad-klaas": [0, 1.2, 0],
+  lagi: [0, 2.05, 0],
+  "lagi-kile": [0, 2.4, 0],
+  katus: [0, 2.95, 0],
+  "katus-kile": [0, 3.5, 0],
+  terrass: [-0.85, 0.55, -0.35],
+};
+
+export const PILE_OPACITY: Record<Pile, number> = {
+  vundament: 0.82,
+  porand: 0.55,
+  "porand-kile": 0.22,
+  seinad: 0.5,
+  "seinad-kile": 0.18,
+  "seinad-klaas": 0.34,
+  lagi: 0.5,
+  "lagi-kile": 0.18,
+  katus: 0.52,
+  "katus-kile": 0.22,
+  terrass: 0.58,
+};

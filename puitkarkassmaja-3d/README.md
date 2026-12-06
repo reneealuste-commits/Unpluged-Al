@@ -1,0 +1,97 @@
+# Puitkarkassmaja 3D
+
+Interactive 3D model of a one-storey Estonian timber-frame house (puitkarkassmaja) and a material calculator. The whole interface is in Estonian. There are no prices.
+
+The page is a static Vite build, meant to be embedded on [kaksarboristi.ee](https://kaksarboristi.ee) as its own menu page inside an iframe. It does not set `X-Frame-Options` and does not try to leave the frame. `vercel.json` sends `Content-Security-Policy: frame-ancestors *`.
+
+One geometry generator (`src/model/generate.ts`) builds every stud, joist, rafter, batten and board. The 3D scene and the cut list both read that list, so a change to the sliders updates the model and the quantities together.
+
+## Develop
+
+```bash
+cd puitkarkassmaja-3d
+npm install
+npm run dev
+```
+
+## Test and build
+
+```bash
+npm test
+npm run build
+npm run preview
+```
+
+`npm run build` typechecks and writes a static site to `dist/`.
+
+## Deploy on Vercel
+
+Create a project (or a preview deployment) with this directory as the root. Do not deploy from the repository root, and do not promote the deployment to production unless you mean to.
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `puitkarkassmaja-3d` |
+| Framework Preset | Vite |
+| Install Command | `npm install` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+No environment variables are required. A preview deployment is:
+
+```bash
+cd puitkarkassmaja-3d
+vercel deploy
+```
+
+`vercel deploy` without `--prod` stays a preview URL. `vercel.json` in this folder is picked up when the project root is `puitkarkassmaja-3d`.
+
+Embed:
+
+```html
+<iframe
+  src="https://YOUR-PREVIEW.vercel.app/"
+  title="Puitkarkassmaja"
+  style="width: 100%; height: 100vh; border: 0"
+></iframe>
+```
+
+Give the iframe a height. The page fills its frame (`height: 100%` on the document, with `100dvh` as a fallback when it is opened on its own).
+
+## Using the page
+
+- One finger, or the left mouse button, rotates the model. Pinch or the scroll wheel zooms. Two fingers, or the right mouse button, pan.
+- Tapping a piece makes that piece solid and opens a card: Estonian name, cross-section, length in millimetres, and how many identical pieces the model contains. Tapping empty space clears the selection.
+- Layer chips: vundament ja alustala, põrand, seinad, lagi, katus, terrass, plaadid ja kiled. Plaadid ja kiled start off so the frame stays readable.
+- Plahvatusvaade lifts the layers apart.
+- Sliders rebuild the house: maja pikkus, laius, seina kõrgus (stud length), katuse kalle, and the three centre spacings.
+- The cut list groups timber by name and cross-section, with piece counts, lengths, running metres and cubic metres. Sheets and membranes are square metres. Insulation is square metres and cubic metres. Roofing is square metres. A waste percentage defaults to 10% and is applied to the totals.
+- CSV uses semicolons and a decimal comma so Excel in Estonian opens it. PDF is generated in the browser (jsPDF, with a subset of DejaVu Sans so õ ä ö ü print correctly).
+
+## What the diagram did not specify
+
+The in-app **Eeldused** panel states these in Estonian and updates the numbers when the sliders move. Summary for the default 9000 × 6000 mm house:
+
+- Exterior size is the outside face of the studs. Cladding and the wind board sit outside that face.
+- Seina kõrgus is the stud length between the bottom plate and the top plates (default 2500 mm). Floor to the ceiling vapour barrier is about 2450 mm.
+- Exterior plates and studs are Pruss 50×150. There is a bottom plate and a double top plate. The gable walls run through the corners; the long walls butt into them.
+- Studs, joists and rafters are spaced at the chosen centre (600 / 600 / 900 mm) and then fitted so there is a member at both ends. The real spacing is shown in the panel.
+- Openings have king studs, jack studs, a header of Pruss 50×150 laid on edge (three plies in a 150 mm wall, two in a 100 mm wall) and cripples. Windows have a sill of the same section. Doors cut the bottom plate.
+- A longitudinal interior wall, Pruss 50×100, carries the floor and the ceiling at mid-span. Joists do not span the full width. Default joist length is about 2.9 m.
+- Alustala 100×200 lies flat: 200 mm across the wall and 100 mm tall, outer face flush with the studs. Floor joists sit on it. A foundation strip, 300 mm wide and 500 mm deep, sits under the perimeter and under the centre wall, 40 mm proud of the frame.
+- Pruss 50×50 is a single row of noggings at mid-height of each stud bay.
+- Floor: joists 63×200, a 25×50 batten along each joist, floor boards 28×95 across the joists, and 25×100 boards under the joists at about 600 mm. Boards and other straight members longer than 5400 mm are split into stock pieces. Sloped rafters are left in one piece even if they exceed that.
+- Insulation fills the cavities: 150 mm in exterior walls, 200 mm between floor joists, 200 mm between ceiling joists. The attic between the rafters is cold and is not insulated.
+- Wall, outside to inside: cladding 21 mm, 25 mm vent gap, 25 mm wind board, studs and insulation, vapour barrier, 25×50 lining battens at 600 mm, 15 mm interior lining. The interior wall is left unlined. Ceiling lining and vapour barrier are fixed to the underside of the ceiling joists.
+- Gable triangles continue the 50×150 studs up to the rafter line, with a wind membrane and cladding on the triangle.
+- Roof pitch default 42°. Rafters 50×150, eaves overhang 450 mm, verge 300 mm. An assumed ridge board, Harjapruss 50×200, is not labelled on the source drawing. Above the rafters: wind membrane, underlay, 25×50 counter-battens, 50×50 tile battens at 340 mm, and a roofing sheet. Tiles are one surface, not individual tiles.
+- The chimney is brick, 480×380 mm, on the ridge between two rafters. It is named Korsten. It interrupts the centre wall, the joists and the ridge board.
+- The bay (erker) projects from the front wall, with three panes on the long face and one pane on each return, its own short joists and a small lean-to roof using the same rafter section.
+- The terrace is at the left gable corner. Posts and beams are Pruss 100×100. Deck joists and boards are the pressure-treated sections from the drawing. The pergola rafters are open: no membrane and no tiles. Because the floor is above grade, five rises of steps are added in front of the terrace, built from the same treated boards and joists.
+- Films are drawn thicker than they are so they can be tapped. Their quantity is area, not the visual thickness. Foundation and chimney volumes are listed apart from the timber.
+- Välisvoodrilaud and sisevoodrilaud are areas (m²), one panel per wall or roof plane, because the drawing does not give those boards a cross-section. Structural boards (põrandalaud, laud 25×100, roovlatt, and so on) are individual pieces.
+
+Cladding, lining, wind board, vapour barrier, roof underlay, roof wind membrane, insulation and roofing follow the **Plaadid ja kiled** toggle and lift a step further in the exploded view than the frame they belong to.
+
+## Stack
+
+Vite, React, Three.js via `@react-three/fiber` and `@react-three/drei`. Repeated boxes are GPU instanced and still picked individually. PDF export embeds a subset of DejaVu Sans (Bitstream Vera / DejaVu license) so Estonian characters survive jsPDF.

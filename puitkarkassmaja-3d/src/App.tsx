@@ -236,6 +236,8 @@ export function App() {
         onWell={(value) => setParams((current) => ({ ...current, showWell: value }))}
         onGroundHeat={(value) => setParams((current) => ({ ...current, showGroundHeat: value }))}
         onGroundLoop={(groundLoop) => setParams((current) => ({ ...current, groundLoop, showGroundHeat: true }))}
+        onSmart={(value) => setParams((current) => ({ ...current, showSmart: value }))}
+        onBatteryPlace={(batteryPlace) => setParams((current) => ({ ...current, batteryPlace, showSmart: true }))}
         onWetClose={() => {
           setParams((current) => ({ ...current, slopeExaggerated: true }));
           setLayers((current) => ({ ...current, margruum: true }));

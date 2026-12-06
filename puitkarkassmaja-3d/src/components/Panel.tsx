@@ -6,7 +6,7 @@ import { FLOOR_CHOICES } from "../model/floorFinish";
 import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import type { DaylightRoom, FloorType, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
+import type { BatteryPlace, DaylightRoom, FloorType, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -48,6 +48,8 @@ interface PanelProps {
   onWell: (value: boolean) => void;
   onGroundHeat: (value: boolean) => void;
   onGroundLoop: (loop: GroundLoop) => void;
+  onSmart: (value: boolean) => void;
+  onBatteryPlace: (place: BatteryPlace) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -59,7 +61,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -227,6 +229,27 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           ] as const).map(([id, label, hint]) => (
             <label key={id} className={params.groundLoop === id ? "choice on" : "choice"}>
               <input type="radio" name="ground" value={id} checked={params.groundLoop === id} onChange={() => onGroundLoop(id)} />
+              <span>
+                {label}
+                <small>{hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className={params.showSmart ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showSmart} onChange={(event) => onSmart(event.target.checked)} />
+          <span>
+            Tark maja
+            <small>Põrandaküte odavatel tundidel ja aku õues, majast veidi õhku.</small>
+          </span>
+        </label>
+        <div className="choices" role="radiogroup" aria-label="Aku koht">
+          {([
+            ["kuur", "Aku kuuris", "Väike puitkuur maja kõrval."],
+            ["maa", "Aku maa all", "Kamber pinnases, õhukanal majast."],
+          ] as const).map(([id, label, hint]) => (
+            <label key={id} className={params.batteryPlace === id ? "choice on" : "choice"}>
+              <input type="radio" name="battery" value={id} checked={params.batteryPlace === id} onChange={() => onBatteryPlace(id)} />
               <span>
                 {label}
                 <small>{hint}</small>

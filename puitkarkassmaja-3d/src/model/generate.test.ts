@@ -181,6 +181,10 @@ describe("generateHouse", () => {
     expect(well.members.some((member) => member.name === "Puurkaev")).toBe(true);
     expect(well.members.some((member) => member.name === "Põhjavesi")).toBe(true);
     expect(well.members.some((member) => member.name === "Maakütte kontuur" && member.section === "vertikaalne")).toBe(true);
+    const smart = generateHouse({ ...DEFAULT_PARAMS, showSmart: true, batteryPlace: "maa" });
+    expect(smart.members.some((member) => member.name === "Põrandakütte toru")).toBe(true);
+    expect(smart.members.some((member) => member.name === "Akukamber")).toBe(true);
+    expect(smart.members.some((member) => member.name === "Õhukanal akule")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

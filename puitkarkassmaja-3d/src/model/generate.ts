@@ -18,7 +18,7 @@ import {
   STUD_T_MM,
 } from "./constants";
 import { buildBedroom, buildLayout, buildOutlets, buildStove, buildVent } from "./fittings";
-import { buildGroundHeat, buildPlumbing, buildSoil, buildStorage, buildWell } from "./services";
+import { buildGroundHeat, buildPlumbing, buildSmart, buildSoil, buildStorage, buildWell } from "./services";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
@@ -109,6 +109,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   if (p.showSoil) buildSoil(b, L, W, lv.yFound0);
   if (p.showWell) buildWell(b, L, W, lv.yFound0);
   if (p.showGroundHeat) buildGroundHeat(b, L, W, lv.yFound0, p.groundLoop);
+  if (p.showSmart) buildSmart(b, L, W, lv.yFl1, lv.yFound0, p.batteryPlace);
   if (p.showJoints) {
     buildJoints(
       b, L, W, lv.yWallTop, lv.yFl1, chase, p.rafterCC, p.vergeOverhang,

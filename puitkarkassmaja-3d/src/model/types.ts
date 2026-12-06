@@ -41,6 +41,7 @@ export type Kind =
 export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
 export type RoofCover = "kivi" | "plekk" | "bituumen";
 export type GroundLoop = "horisontaalne" | "vertikaalne";
+export type BatteryPlace = "kuur" | "maa";
 
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
@@ -92,6 +93,9 @@ export interface Params {
   /** A schematic ground-source loop in the yard or a shortened borehole. */
   showGroundHeat: boolean;
   groundLoop: GroundLoop;
+  /** Floor heat on cheap hours, and an outdoor battery with a little house air. */
+  showSmart: boolean;
+  batteryPlace: BatteryPlace;
 }
 
 export interface BoxPart {

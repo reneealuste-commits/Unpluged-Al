@@ -1,6 +1,6 @@
 import type { ModelBuilder } from "./builder";
 import { addPiece, addRun } from "./pieces";
-import type { GroundLoop } from "./types";
+import type { BatteryPlace, GroundLoop } from "./types";
 
 /** Cold and hot supply plus drains. A sketch, not a plumbing design. */
 export function buildPlumbing(
@@ -502,4 +502,134 @@ export function buildGroundHeat(b: ModelBuilder, L: number, W: number, yGround: 
       sz: 40,
     });
   }
+}
+
+/** Floor heat on cheap hours, and a battery store with a little house air. */
+export function buildSmart(b: ModelBuilder, L: number, W: number, yFloor: number, yGround: number, place: BatteryPlace) {
+  const y = yFloor + 12;
+  for (let i = 0; i < 5; i += 1) {
+    addRun(b, {
+      name: "Põrandakütte toru",
+      section: "Ø16",
+      color: "#e07a3d",
+      layer: "porand",
+      pile: "porand",
+      kind: "sheet",
+      note: "Põrandaküte eluruumides. See töötab odavatel Nord Pooli tundidel. Mudel ei näita hindu ega kellaaegu.",
+      axis: "x",
+      from: 400,
+      to: L - 400,
+      cx: 0,
+      cy: y,
+      cz: 500 + i * ((W / 2 - 700) / 4),
+      sx: 1,
+      sy: 28,
+      sz: 28,
+    });
+  }
+  const ductNote = "Majast tuleb veidi õhku akuruumi, et see ei jahtuks ega niiskuks läbi.";
+  if (place === "maa") {
+    const x = L + 1400;
+    const z = W * 0.35;
+    addPiece(b, {
+      name: "Akukamber",
+      section: "maa-alune",
+      color: "#8a8178",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Aku maa all maja kõrval. " + ductNote,
+      cx: x,
+      cy: yGround - 700,
+      cz: z,
+      sx: 1600,
+      sy: 900,
+      sz: 1200,
+    });
+    addPiece(b, {
+      name: "Aku",
+      section: "salvesti",
+      color: "#2f3d4a",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Salvesti kambris. Hinda ei ole.",
+      cx: x,
+      cy: yGround - 700,
+      cz: z,
+      sx: 900,
+      sy: 500,
+      sz: 500,
+    });
+    addRun(b, {
+      name: "Õhukanal akule",
+      section: "Ø125",
+      color: "#d7dde0",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: ductNote,
+      axis: "x",
+      from: L,
+      to: x - 700,
+      cx: 0,
+      cy: yGround - 200,
+      cz: z,
+      sx: 1,
+      sy: 125,
+      sz: 125,
+    });
+    return;
+  }
+  const x = L + 2100;
+  const z = 1100;
+  const y0 = yGround + 40;
+  addPiece(b, {
+    name: "Akukuur",
+    section: "puit",
+    color: "#efe6d6",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: "Väike puitkuur aku jaoks, tööriistakuurist eraldi. " + ductNote,
+    cx: x,
+    cy: y0 + 900,
+    cz: z,
+    sx: 1400,
+    sy: 1600,
+    sz: 1200,
+  });
+  addPiece(b, {
+    name: "Aku",
+    section: "salvesti",
+    color: "#2f3d4a",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: "Salvesti kuuris. Hinda ei ole.",
+    cx: x,
+    cy: y0 + 500,
+    cz: z,
+    sx: 700,
+    sy: 600,
+    sz: 400,
+  });
+  addRun(b, {
+    name: "Õhukanal akule",
+    section: "Ø125",
+    color: "#d7dde0",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: ductNote,
+    axis: "x",
+    from: L,
+    to: x - 700,
+    cx: 0,
+    cy: yFloor - 200,
+    cz: z,
+    sx: 1,
+    sy: 125,
+    sz: 125,
+  });
 }

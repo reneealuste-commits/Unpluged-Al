@@ -30,6 +30,7 @@ interface PanelProps {
   onWindowAdd: (wall: WallId, floor: 1 | 2) => void;
   onWindowsReset: () => void;
   onJoints: (value: boolean) => void;
+  onBedroom: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -41,7 +42,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -81,6 +82,13 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             </label>
           ))}
         </div>
+        <label className={params.showBedroom ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showBedroom} onChange={(event) => onBedroom(event.target.checked)} />
+          <span>
+            Magamistoa sisustus
+            <small>Voodi ja riidekapp esimese korruse magamistoas.</small>
+          </span>
+        </label>
         <label className={params.showJoints ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
           <span>

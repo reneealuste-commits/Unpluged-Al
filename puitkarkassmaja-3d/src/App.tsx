@@ -220,6 +220,7 @@ export function App() {
           setWindowId(null);
         }}
         onJoints={(value) => setParams((current) => ({ ...current, showJoints: value }))}
+        onBedroom={(value) => setParams((current) => ({ ...current, showBedroom: value }))}
         focusId={focusId}
         onFocus={(id) => {
           setFocusId(id);

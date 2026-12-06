@@ -139,6 +139,9 @@ describe("generateHouse", () => {
     expect(joined.members.some((member) => member.name === "Ankrupolt M12")).toBe(true);
     expect(joined.members.some((member) => member.name === "Naelutusnurk")).toBe(true);
     expect(joined.members.some((member) => member.name === "Korstnaplekk")).toBe(true);
+    const bedroom = generateHouse({ ...DEFAULT_PARAMS, showBedroom: true });
+    expect(bedroom.members.some((member) => member.name === "Voodiraam")).toBe(true);
+    expect(bedroom.members.some((member) => member.name === "Riidekapp")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

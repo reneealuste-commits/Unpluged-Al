@@ -59,6 +59,8 @@ export interface Params {
   floor: FloorType;
   /** Generic fasteners and seals. Off until the user asks to see the joints. */
   showJoints: boolean;
+  /** Bed and wardrobe in the ground-floor bedroom. */
+  showBedroom: boolean;
 }
 
 export interface BoxPart {

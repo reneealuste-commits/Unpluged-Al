@@ -148,12 +148,12 @@ export function buildOutlets(b: ModelBuilder, L: number, W: number, yFloor: numb
 }
 
 const ROOM_COLOR: Record<string, string> = {
-  Esik: "#f3e3a4",
-  Elutuba: "#cfe3c4",
-  Magamistuba: "#c9d7ee",
-  Vannituba: "#b7d8d4",
-  Tehnoruum: "#ddd6cc",
-  Kabinet: "#e4d4f0",
+  Esik: "#e7c84a",
+  Elutuba: "#8fbf78",
+  Magamistuba: "#8eadd4",
+  Vannituba: "#6fbfb6",
+  Tehnoruum: "#c4b5a4",
+  Kabinet: "#c9a0e0",
 };
 
 /** Flat colored patches on the ground floor, plus an optional study wall. */
@@ -193,10 +193,10 @@ export function buildLayout(
       kind: "sheet",
       note: "Ruumi paigutus põrandal. See on joonis, mitte kate.",
       cx: (x0 + x1) / 2,
-      cy: yFloor + 6,
+      cy: yFloor + 18,
       cz: (z0 + z1) / 2,
       sx: x1 - x0,
-      sy: 8,
+      sy: 24,
       sz: z1 - z0,
     });
   }

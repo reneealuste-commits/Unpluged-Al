@@ -15,6 +15,8 @@ const DEFAULT_LAYERS: Record<LayerId, boolean> = {
   korrus: true,
   katus: true,
   terrass: true,
+  margruum: false,
+  aknad: true,
   kiled: false,
 };
 

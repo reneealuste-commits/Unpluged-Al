@@ -117,6 +117,31 @@ describe("generateHouse", () => {
     }
   });
 
+  it("fits a comfortable stair, a wet room and a window in every room", () => {
+    expect(model.stair.riseMm).toBeGreaterThanOrEqual(170);
+    expect(model.stair.riseMm).toBeLessThanOrEqual(190);
+    expect(model.stair.goingMm).toBeGreaterThanOrEqual(250);
+    expect(model.stair.twoRPlusG).toBeGreaterThanOrEqual(600);
+    expect(model.stair.twoRPlusG).toBeLessThanOrEqual(650);
+    expect(model.stair.headroomMm).toBeGreaterThanOrEqual(2000);
+    expect(model.stair.layout).toContain("L-kujuline");
+    expect(model.stair.warning).toBeUndefined();
+    expect(model.members.some((member) => member.name === "Käsipuu 45x70")).toBe(true);
+    expect(model.members.some((member) => member.name === "Hüdroisolatsioon" && member.layer === "margruum")).toBe(true);
+    expect(model.members.filter((member) => member.name === "Tihenduskrae").length).toBeGreaterThanOrEqual(8);
+    expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
+    const q = computeQuantities(model.members);
+    expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);
+    const rooms = ["Esik", "Elutuba", "Magamistuba", "Vannituba", "Tehnoruum"];
+    for (const room of rooms) {
+      expect(model.windows.some((window) => window.floor === "1" && window.room.startsWith(room))).toBe(true);
+    }
+    expect(model.windows.some((window) => window.floor === "2" && window.room === "Magamistuba" && window.unit === "900×1100")).toBe(true);
+    expect(model.windows.find((window) => window.room === "Vannituba")!.sillMm).toBeGreaterThan(1200);
+    expect(model.members.some((member) => member.layer === "aknad" && member.note?.includes("ava"))).toBe(true);
+    expect(model.members.some((member) => member.name === "Sillus 50x250")).toBe(true);
+  });
+
   it("rebuilds when the length changes", () => {
     const longer = generateHouse({ ...DEFAULT_PARAMS, length: 12000 });
     expect(longer.stats.memberCount).not.toBe(model.stats.memberCount);

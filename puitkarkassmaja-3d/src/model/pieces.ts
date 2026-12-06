@@ -67,6 +67,7 @@ export function addRun(
       kind: o.kind ?? "timber",
       treated: o.treated,
       note: o.note,
+      lengthMm: o.kind === "membrane" ? Math.round(len) : undefined,
       areaM2: o.areaM2 != null ? (o.areaM2 * len) / total : undefined,
       boxes: [{ ...box, rot: o.rot }],
     });

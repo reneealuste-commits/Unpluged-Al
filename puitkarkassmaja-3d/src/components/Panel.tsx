@@ -72,6 +72,12 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <div><dt>Harja kõrgus</dt><dd>{nf0.format(model.stats.ridgeHeightMm)} mm</dd></div>
           <div><dt>Sarika pikkus</dt><dd>{nf0.format(model.stats.rafterLengthMm)} mm</dd></div>
           <div><dt>Põlvsein</dt><dd>{nf0.format(model.stats.kneeHeightMm)} mm</dd></div>
+          <div><dt>Trepi tõus</dt><dd>{nf0.format(model.stair.riseMm)} mm</dd></div>
+          <div><dt>Trepi kõnd</dt><dd>{nf0.format(model.stair.goingMm)} mm</dd></div>
+          <div><dt>2R+G</dt><dd>{nf0.format(model.stair.twoRPlusG)} mm</dd></div>
+          <div><dt>Trepi kalle</dt><dd>{nf1.format(model.stair.pitchDeg)}°</dd></div>
+          <div><dt>Vaba kõrgus</dt><dd>{nf0.format(model.stair.headroomMm)} mm</dd></div>
+          <div><dt>Astmeid</dt><dd>{model.stair.steps} · {model.stair.layout}</dd></div>
           <div><dt>Põrandatala</dt><dd>{nf0.format(model.stats.floorSpanMm)} mm</dd></div>
           <div><dt>Ühtlustatud postisamm</dt><dd>{nf0.format(model.stats.studSpacingMm)} mm</dd></div>
           <div><dt>Tükke mudelis</dt><dd>{nf0.format(model.stats.memberCount)}</dd></div>
@@ -158,6 +164,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
               <tr>
                 <th>Nimetus</th>
                 <th className="num">m²</th>
+                <th className="num">jm</th>
                 <th className="num">m² +{waste}%</th>
                 <th className="num">m³</th>
               </tr>
@@ -170,6 +177,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
                     <small>{area.count} tk</small>
                   </td>
                   <td className="num">{nf2.format(area.areaM2)}</td>
+                  <td className="num">{area.runningM > 0 ? nf1.format(area.runningM) : "–"}</td>
                   <td className="num">{nf2.format(withWaste(area.areaM2, waste))}</td>
                   <td className="num">{area.volumeM3 > 0 ? nf3.format(area.volumeM3) : "–"}</td>
                 </tr>

@@ -6,6 +6,8 @@ export type LayerId =
   | "korrus"
   | "katus"
   | "terrass"
+  | "margruum"
+  | "aknad"
   | "kiled";
 
 /** Draw bucket. Sheets of a host layer explode a step further than the frame. */
@@ -22,7 +24,9 @@ export type Pile =
   | "korrus-kile"
   | "katus"
   | "katus-kile"
-  | "terrass";
+  | "terrass"
+  | "margruum"
+  | "aknad";
 
 export type Kind =
   | "timber"
@@ -106,6 +110,25 @@ export interface HouseStats {
   timberVolumeM3: number;
 }
 
+export interface StairInfo {
+  riseMm: number;
+  goingMm: number;
+  twoRPlusG: number;
+  pitchDeg: number;
+  headroomMm: number;
+  steps: number;
+  layout: string;
+  warning?: string;
+}
+
+export interface WindowInfo {
+  room: string;
+  floor: string;
+  unit: string;
+  rough: string;
+  sillMm: number;
+}
+
 export interface HouseModel {
   members: Member[];
   params: Params;
@@ -113,6 +136,8 @@ export interface HouseModel {
   target: [number, number, number];
   warnings: string[];
   stats: HouseStats;
+  stair: StairInfo;
+  windows: WindowInfo[];
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [
@@ -123,6 +148,8 @@ export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [
   { id: "korrus", label: "Teine korrus", short: "2. korrus" },
   { id: "katus", label: "Katus", short: "Katus" },
   { id: "terrass", label: "Terrass", short: "Terrass" },
+  { id: "margruum", label: "Märgruum", short: "Märgruum" },
+  { id: "aknad", label: "Aknad", short: "Aknad" },
   { id: "kiled", label: "Plaadid ja kiled", short: "Plaadid" },
 ];
 
@@ -140,6 +167,8 @@ export const PILE_OFFSET: Record<Pile, [number, number, number]> = {
   katus: [0, 3.7, 0],
   "katus-kile": [0, 4.25, 0],
   terrass: [-0.85, 0.55, -0.35],
+  margruum: [0.55, 1.35, 0.35],
+  aknad: [0, 1.2, 0],
 };
 
 export const PILE_OPACITY: Record<Pile, number> = {
@@ -156,4 +185,6 @@ export const PILE_OPACITY: Record<Pile, number> = {
   katus: 0.52,
   "katus-kile": 0.22,
   terrass: 0.58,
+  margruum: 0.72,
+  aknad: 0.85,
 };

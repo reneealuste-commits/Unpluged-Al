@@ -25,6 +25,8 @@ export interface OpeningIn {
   /** Frame the opening but do not add a window or door mesh. */
   bare?: boolean;
   note?: string;
+  /** Window unit layer. Framing stays on the wall. */
+  unitLayer?: LayerId;
 }
 
 export interface WallIn {
@@ -46,6 +48,8 @@ export interface WallIn {
   exterior: boolean;
   /** Isosceles gable triangle above the wall. `base` is the full roof span. */
   gable?: { baseStart: number; base: number };
+  /** Windows in the gable triangle, sill measured above the wall top. */
+  gableWindows?: OpeningIn[];
   openings: OpeningIn[];
   cc: number;
   levels: Levels;
@@ -202,31 +206,34 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
   function header(o: OpeningIn, y0: number, y1: number) {
     const plies = Math.max(1, Math.round(w.studD / w.studT));
     const len = o.width + 2 * w.studT;
+    const depth = o.width > 1800 ? 250 : o.width > 1200 ? 200 : 150;
+    const name = `Sillus 50x${depth}`;
+    const section = `50x${depth}`;
     const mid = o.at + o.width / 2;
-    const h = y1 - y0;
-    const y = (y0 + y1) / 2;
+    const h = Math.min(y1 - y0, depth);
+    const y = y0 + h / 2;
     for (let i = 0; i < plies; i++) {
       const dc = w.outer + w.inward * (w.studT / 2 + i * w.studT);
       if (w.along === "x") {
         b.add({
-          name: w.name,
-          section: w.section,
+          name,
+          section,
           color: w.color,
           layer: w.layer,
           pile: w.pile,
           kind: "timber",
-          note: "Sillus",
+          note: `Sillus, ava ${Math.round(o.width)} mm`,
           boxes: [{ cx: mid, cy: y, cz: dc, sx: len, sy: h, sz: w.studT }],
         });
       } else {
         b.add({
-          name: w.name,
-          section: w.section,
+          name,
+          section,
           color: w.color,
           layer: w.layer,
           pile: w.pile,
           kind: "timber",
-          note: "Sillus",
+          note: `Sillus, ava ${Math.round(o.width)} mm`,
           boxes: [{ cx: dc, cy: y, cz: mid, sx: w.studT, sy: h, sz: len }],
         });
       }
@@ -417,10 +424,26 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       const fromMid = Math.abs(z - (g.baseStart + half));
       return Math.tan(w.pitchRad) * Math.max(0, half - fromMid);
     };
+    const gableWindows = w.gableWindows ?? [];
     for (const c of full) {
+      if (gableWindows.some((win) => c > win.at + 10 && c < win.at + win.width - 10)) continue;
       const zLow = c < g.baseStart + g.base / 2 ? c - w.studT / 2 : c + w.studT / 2;
       const h = riseAt(zLow) - 35;
       if (h > 90) stud(c, lv.yWallTop, lv.yWallTop + h);
+    }
+    for (const win of gableWindows) {
+      const sillY = lv.yWallTop + win.sill;
+      const headY = sillY + win.height;
+      const depth = win.width > 1800 ? 250 : win.width > 1200 ? 200 : 150;
+      const room = Math.max(40, riseAt(win.at + win.width / 2) - win.sill - win.height);
+      stud(win.at - 1.5 * w.studT, lv.yWallTop, headY + Math.min(depth, room));
+      stud(win.at + win.width + 1.5 * w.studT, lv.yWallTop, headY + Math.min(depth, room));
+      stud(win.at - 0.5 * w.studT, lv.yWallTop, headY);
+      stud(win.at + win.width + 0.5 * w.studT, lv.yWallTop, headY);
+      platePiece(win.at, win.at + win.width, sillY - 50, sillY);
+      if (sillY - lv.yWallTop > 120) cripples(win.at + w.studT, win.at + win.width - w.studT, lv.yWallTop, sillY - 50);
+      header(win, headY, headY + Math.min(depth, room));
+      openingMesh({ ...win, sill: (sillY - yFloor) });
     }
     const rise = Math.tan(w.pitchRad) * (g.base / 2);
     if (rise < 100) return;
@@ -499,7 +522,7 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       name: "Uksed, Aknad",
       section: o.label,
       color: o.door ? C.door : C.frame,
-      layer: "seinad",
+      layer: o.door ? "seinad" : (o.unitLayer ?? "aknad"),
       pile: "seinad",
       kind: "opening",
       volumeM3: 0,

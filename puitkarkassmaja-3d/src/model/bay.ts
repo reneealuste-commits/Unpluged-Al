@@ -177,7 +177,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
     depth: 70,
     panes: 3,
     label: `${Math.round(bay.w)}×${Math.round(bay.height)}`,
-    note: "Erker, 3 ruutu",
+    note: "Elutuba, erker, 3 ruutu",
     along: "x",
   });
 
@@ -194,7 +194,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
       depth: 64,
       panes: 1,
       label: `${Math.round(bay.d - 80)}×${Math.round(sideH)}`,
-      note: "Erkrikülg",
+      note: "Elutuba, erkrikülg",
       along: "z",
     });
   }
@@ -299,7 +299,7 @@ function windowUnit(
     name: "Uksed, Aknad",
     section: o.label,
     color: C.frame,
-    layer: "seinad",
+    layer: "aknad",
     pile: "seinad",
     kind: "opening",
     volumeM3: 0,

@@ -23,6 +23,7 @@ export interface AreaGroup {
   section: string;
   areaM2: number;
   volumeM3: number;
+  runningM: number;
   count: number;
   exampleId: string;
 }
@@ -105,6 +106,7 @@ export function computeQuantities(members: Member[]): QuantityReport {
           section: m.section,
           areaM2: 0,
           volumeM3: 0,
+          runningM: 0,
           count: 0,
           exampleId: m.id,
         };
@@ -112,6 +114,7 @@ export function computeQuantities(members: Member[]): QuantityReport {
       }
       group.areaM2 += m.areaM2 ?? 0;
       group.volumeM3 += m.volumeM3;
+      group.runningM += (m.lengthMm ?? 0) / 1000;
       group.count += 1;
     } else if (m.kind === "opening") {
       const key = `${m.section}|${m.note ?? ""}`;

@@ -2,7 +2,7 @@ import type { FloorType, Params } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 9000,
-  width: 6000,
+  width: 7200,
   wallHeight: 2500,
   pitch: 42,
   eaveOverhang: 450,

@@ -18,12 +18,53 @@ export interface AtticPlan {
   rooms: { note: string; x0: number; x1: number }[];
 }
 
-/** Roof clearance above the attic floor, measured from the outside face. */
-function clearance(z: number, W: number, pitch: number, drop: number): number {
-  return Math.tan(pitch) * Math.min(Math.max(z, 0), W) - drop;
+function layoutAtticRooms(x0: number, x1: number, esikEnd: number, chase: Chase): AtticPlan["rooms"] {
+  const rooms: AtticPlan["rooms"] = [{ note: "Esik", x0, x1: esikEnd }];
+  const left0 = esikEnd;
+  const left1 = Math.min(x1, chase.x0 - 120);
+  const right0 = Math.max(esikEnd, chase.x1 + 120);
+  const right1 = x1;
+  const left = left1 - left0;
+  const right = right1 - right0;
+  const addBed = (a: number, b: number) => {
+    if (b - a < 700) return;
+    const n = rooms.filter((room) => room.note.startsWith("Magamistuba")).length + 1;
+    rooms.push({ note: `Magamistuba ${n}`, x0: a, x1: b });
+  };
+  if (right >= 2300) {
+    addBed(left0, left1);
+    const bathW = Math.min(1500, right - 1300);
+    rooms.push({ note: "Vannituba", x0: right0, x1: right0 + bathW });
+    addBed(right0 + bathW, right1);
+  } else if (left >= 2300) {
+    const bathW = Math.min(1400, left - 1100);
+    addBed(left0, left1 - bathW);
+    rooms.push({ note: "Vannituba", x0: left1 - bathW, x1: left1 });
+    addBed(right0, right1);
+  } else {
+    addBed(left0, left1);
+    if (right >= 1600) {
+      rooms.push({ note: "Vannituba", x0: right0, x1: right0 + Math.min(1200, right - 800) });
+      addBed(right0 + Math.min(1200, right - 800), right1);
+    } else {
+      addBed(right0, right1);
+      const bath0 = Math.min(left1 - 900, chase.x0 - 120);
+      if (bath0 - left0 > 800) {
+        const bed = rooms.find((room) => room.x1 === left1);
+        if (bed) bed.x1 = bath0;
+        rooms.push({ note: "Vannituba", x0: bath0, x1: Math.min(left1, chase.x0 - 80) });
+      }
+    }
+  }
+  return rooms.filter((room) => room.x1 - room.x0 > 500);
 }
 
-export function planAttic(L: number, W: number, pitchRad: number, yWallTop: number, floor: FloorType, chase: Chase): AtticPlan {
+/** Roof clearance above the attic floor, measured from the outside face. */
+function clearance(z: number, W: number, pitch: number, drop: number): number {
+  return Math.tan(pitch) * Math.min(Math.max(z, 0), Math.max(W - z, 0)) - drop;
+}
+
+export function planAttic(L: number, W: number, pitchRad: number, yWallTop: number, floor: FloorType, chase: Chase, hallEnd: number, well: Hole): AtticPlan {
   const finish = atticFinishMm(floor);
   const drop = finish;
   const minRoom = 1900;
@@ -39,41 +80,16 @@ export function planAttic(L: number, W: number, pitchRad: number, yWallTop: numb
   const yStruct = yWallTop;
   const yFloor = yWallTop + finish;
 
-  const x0 = 280;
+  const x0 = 200;
   const x1 = L - 280;
-  const span = Math.max(2400, x1 - x0);
-  const bedrooms = L >= 10800 ? 3 : 2;
-  const stairLen = Math.min(2400, Math.max(1500, span * 0.22));
-  const bathW = Math.min(1600, Math.max(1100, span * 0.14));
-  const bedW = (span - stairLen - bathW) / bedrooms;
-  const labels = bedrooms === 3
-    ? ["Magamistuba 1", "Vannituba", "Magamistuba 2", "Magamistuba 3"]
-    : ["Magamistuba 1", "Vannituba", "Magamistuba 2"];
-  const rooms: AtticPlan["rooms"] = [{ note: "Esik", x0, x1: x0 + stairLen }];
-  let cursor = x0 + stairLen;
-  for (const label of labels) {
-    const width = label === "Vannituba" ? bathW : bedW;
-    const end = Math.min(x1, cursor + width);
-    rooms.push({ note: label, x0: cursor, x1: end });
-    cursor = end;
-  }
-  if (rooms.length > 0) rooms[rooms.length - 1].x1 = x1;
+  const esikEnd = Math.min(x1 - 2200, Math.max(hallEnd, x0 + 1600));
+  const rooms = layoutAtticRooms(x0, x1, esikEnd, chase);
   const partitions = rooms
     .slice(0, -1)
     .map((room) => room.x1)
-    .filter((x) => x > x0 + 600 && x < x1 - 500)
-    .map((x) => (x > chase.x0 - 240 && x < chase.x1 + 240 ? Math.min(x1 - 500, chase.x1 + 300) : x));
+    .filter((x) => x > x0 + 600 && x < x1 - 500 && (x <= chase.x0 - 80 || x >= chase.x1 + 80));
 
-  const stair: Hole = {
-    x0: x0 + 160,
-    x1: x0 + stairLen - 140,
-    z0: 560,
-    z1: 1460,
-  };
-  if (stair.z1 > W / 2 - 180) stair.z1 = Math.max(stair.z0 + 800, W / 2 - 180);
-  if (stair.x1 - stair.x0 < 1000) stair.x1 = stair.x0 + 1000;
-
-  return { kneeD, kneeH, collarH, yFloor, yStruct, stair, partitions, rooms };
+  return { kneeD, kneeH, collarH, yFloor, yStruct, stair: well, partitions, rooms };
 }
 
 export function buildAttic(
@@ -87,7 +103,6 @@ export function buildAttic(
   joistCC: number,
   verge: number,
   rafterCC: number,
-  yGround: number,
 ) {
   const yJoist0 = plan.yStruct - 200;
   const yJoist1 = plan.yStruct;
@@ -277,7 +292,6 @@ export function buildAttic(
     });
   }
 
-  buildStair(b, plan, yGround);
 }
 
 function rim(x0: number, x1: number, z: number, y: number, note: string) {
@@ -451,49 +465,3 @@ function partition(
   });
 }
 
-function buildStair(b: ModelBuilder, plan: AtticPlan, yGround: number) {
-  const x0 = plan.stair.x0 + 40;
-  const x1 = plan.stair.x1 - 40;
-  const bottom = yGround;
-  const top = plan.yFloor;
-  const dx = x1 - x0;
-  const dy = top - bottom;
-  if (dx < 400 || dy < 400) return;
-  const len = Math.hypot(dx, dy);
-  const rotZ = Math.atan2(dy, dx);
-  for (const z of [plan.stair.z0 + 50, plan.stair.z1 - 50]) {
-    addPiece(b, {
-      name: "Trepi põsk 50x200",
-      section: "50x200",
-      color: C.joistF,
-      layer: "korrus",
-      pile: "korrus",
-      note: "Korrustevaheline trepp",
-      cx: (x0 + x1) / 2,
-      cy: (bottom + top) / 2,
-      cz: z,
-      sx: len,
-      sy: 200,
-      sz: 50,
-      rot: [0, 0, rotZ],
-    });
-  }
-  const steps = Math.max(8, Math.round(dy / 180));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    addPiece(b, {
-      name: "Trepiaste",
-      section: "40x250",
-      color: C.board,
-      layer: "korrus",
-      pile: "korrus",
-      note: "Korrustevaheline trepp",
-      cx: x0 + dx * t,
-      cy: bottom + dy * t,
-      cz: (plan.stair.z0 + plan.stair.z1) / 2,
-      sx: 250,
-      sy: 40,
-      sz: plan.stair.z1 - plan.stair.z0 - 120,
-    });
-  }
-}

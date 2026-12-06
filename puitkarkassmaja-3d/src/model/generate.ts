@@ -17,14 +17,16 @@ import {
   STUD_D_MM,
   STUD_T_MM,
 } from "./constants";
-import { groundFinishMm, addFloorFinish } from "./floorFinish";
+import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
 import { makeLevels } from "./levels";
 import { addPiece, addRun } from "./pieces";
 import { buildRoof } from "./roof";
 import type { BaySpec, Chase, Hole } from "./shared";
+import { designStair, buildStair } from "./stair";
 import { buildTerrace } from "./terrace";
-import type { HouseModel, Params } from "./types";
+import type { HouseModel, Params, WindowInfo } from "./types";
+import { buildWetRoom } from "./wetroom";
 import { buildWall, type OpeningIn as WallOpening } from "./walls";
 
 export function generateHouse(raw: Params): HouseModel {
@@ -35,8 +37,11 @@ export function generateHouse(raw: Params): HouseModel {
   const pitchRad = (p.pitch * Math.PI) / 180;
   const mid = W / 2;
   const chase = chimneyChase(L, W, p.rafterCC, p.vergeOverhang);
-  const bay = layoutBay(L, W, p.wallHeight);
-  const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase);
+  const yAttic = lv.yWallTop + atticFinishMm(p.floor);
+  const stair = designStair(L, W, lv.yFl1, yAttic, lv.yWallTop, pitchRad);
+  const hallEnd = Math.min(L - 3600, stair.well.x1 + 480);
+  const bay = layoutBay(L, W, p.wallHeight, hallEnd + 300);
+  const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase, hallEnd, stair.well);
   const doorH = Math.min(2100, p.wallHeight - 180);
   const winH = Math.min(1100, p.wallHeight - 800);
   const shift = { x: -L / 2, y: -lv.yFound0, z: -W / 2 };
@@ -45,9 +50,39 @@ export function generateHouse(raw: Params): HouseModel {
 
   addFoundations(b, L, W, mid, chase);
   const joistStep = addFloor(b, p, L, W, mid, chase, lv);
-  const studStep = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad);
-  addCeiling(b, p.joistCC, L, W, mid, lv, [attic.stair, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
-  buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC, lv.yFl1);
+  const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic);
+  const studStep = walls.studStep;
+  warnings.push(...walls.warnings);
+  addCeiling(b, p.joistCC, L, W, mid, lv, [stair.well, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
+  buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC);
+  buildStair(b, stair);
+  buildWetRoom(b, {
+    name: "Alumine vannituba",
+    x0: walls.bath.x0 + 40,
+    x1: walls.bath.x1 - 40,
+    z0: mid + 90,
+    z1: W - 180,
+    yFloor: lv.yFl1,
+    height: Math.min(2200, p.wallHeight - 200),
+  });
+  const upBath = attic.rooms.find((room) => room.note === "Vannituba");
+  if (upBath) {
+    let x0 = upBath.x0 + 40;
+    let x1 = upBath.x1 - 40;
+    if (x1 > chase.x0 && x0 < chase.x1) {
+      if (chase.x0 - x0 >= x1 - chase.x1) x1 = chase.x0 - 40;
+      else x0 = chase.x1 + 40;
+    }
+    buildWetRoom(b, {
+      name: "Ülemine vannituba",
+      x0,
+      x1,
+      z0: attic.kneeD + 80,
+      z1: W - attic.kneeD - 80,
+      yFloor: attic.yFloor,
+      height: Math.min(2100, Math.max(900, attic.collarH - 150)),
+    });
+  }
   const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang);
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
@@ -67,6 +102,10 @@ export function generateHouse(raw: Params): HouseModel {
     warnings.push(
       `Sarika pikkus on ${roof.rafterLengthMm} mm, üle 5400 mm laomõõdu. Mudelis on see üks tükk; ehitusel jätkatakse.`,
     );
+  }
+  if (stair.warning) warnings.push(stair.warning);
+  if (stair.well.x1 > hallEnd + 40) {
+    warnings.push("Trepiava on esikust pikem, sest maja on trepi jaoks lühike. Tõus ja kõnd jäävad mugavusvahemikku.");
   }
 
   const timberVolumeM3 = members.filter((m) => m.kind === "timber").reduce((s, m) => s + m.volumeM3, 0);
@@ -92,6 +131,17 @@ export function generateHouse(raw: Params): HouseModel {
       memberCount: members.length,
       timberVolumeM3,
     },
+    stair: {
+      riseMm: stair.riseMm,
+      goingMm: stair.goingMm,
+      twoRPlusG: stair.twoRPlusG,
+      pitchDeg: stair.pitchDeg,
+      headroomMm: stair.headroomMm,
+      steps: stair.steps,
+      layout: stair.layout,
+      warning: stair.warning,
+    },
+    windows: walls.windows,
   };
 }
 
@@ -114,14 +164,24 @@ function chimneyChase(L: number, W: number, rafterCC: number, verge: number): Ch
   return { cx, cz: W / 2, sx, sz, x0: cx - sx / 2, x1: cx + sx / 2, z0: W / 2 - sz / 2, z1: W / 2 + sz / 2 };
 }
 
-function layoutBay(L: number, W: number, wallH: number): BaySpec {
+function windowInfo(room: string, floor: string, width: number, height: number, sillMm: number): WindowInfo {
+  return {
+    room,
+    floor,
+    unit: `${Math.round(width)}×${Math.round(height)}`,
+    rough: `${Math.round(width + 80)}×${Math.round(height + 80)}`,
+    sillMm: Math.round(sillMm),
+  };
+}
+
+function layoutBay(L: number, W: number, wallH: number, minX = 0): BaySpec {
   void W;
   const inner0 = 152;
   const inner1 = L - 152;
   const avail = inner1 - inner0;
   let bayW = Math.min(2100, Math.max(1400, avail * 0.26));
   let winReserve = Math.min(1000, Math.max(700, avail * 0.12));
-  let bayAt = inner1 - Math.max(260, avail * 0.07) - bayW;
+  let bayAt = Math.max(minX, inner1 - Math.max(260, avail * 0.07) - bayW);
   const winAt = inner0 + Math.max(260, avail * 0.08);
   if (winAt + winReserve + 320 > bayAt) {
     const space = avail - 700;
@@ -317,6 +377,8 @@ function addWalls(
   winH: number,
   lv: ReturnType<typeof makeLevels>,
   pitchRad: number,
+  hallEnd: number,
+  yAttic: number,
 ) {
   const common = {
     cc: p.studCC,
@@ -324,25 +386,50 @@ function addWalls(
     pitchRad,
     studT: STUD_T_MM,
   };
+  const windows: WindowInfo[] = [];
+  const warnings: string[] = [];
+  const bath1 = Math.min(chase.x0 - 160, hallEnd + 1680);
+  const bath0 = Math.max(900, bath1 - 1400);
+  const bath = { x0: bath0, x1: Math.max(bath0 + 800, bath1) };
+  const windowOpening = (x0: number, x1: number, want: number, sill: number, height: number, room: string, floor: string): WallOpening | null => {
+    const span = x1 - x0;
+    const width = Math.min(want, span - 200);
+    const head = Math.min(height, p.wallHeight - sill - 220);
+    if (width < 420 || head < 360) return null;
+    const at = x0 + (span - width) / 2;
+    const info = windowInfo(room, floor, width, head, sill);
+    windows.push(info);
+    return {
+      at,
+      width,
+      sill,
+      height: head,
+      label: info.unit,
+      panes: width >= 1400 ? 2 : 1,
+      unitLayer: "aknad",
+      note: `${room}, ${floor}. korrus, ava ${info.rough}, piirdelaud ${info.sillMm}`,
+    };
+  };
+  const hallWindow = windowOpening(280, Math.min(hallEnd, bay.x) - 160, 1000, 900, Math.min(1100, winH), "Esik", "1");
+  const bedWindow = windowOpening(240, bath.x0 - 80, 1200, 800, 1200, "Magamistuba", "1");
+  const bathWindow = windowOpening(bath.x0 + 80, bath.x1 - 80, 600, 1500, 500, "Vannituba", "1");
+  const techWindow = windowOpening(mid + 280, W - 280, 800, 1100, 700, "Tehnoruum", "1");
+  const bayInfo = windowInfo("Elutuba", "1", bay.w, bay.height, bay.sill);
+  windows.push(bayInfo, windowInfo("Elutuba, erkrikülg", "1", Math.max(400, bay.d - 80), bay.height, bay.sill), windowInfo("Elutuba, erkrikülg", "1", Math.max(400, bay.d - 80), bay.height, bay.sill));
+  const leftGable = gableWin(W, pitchRad, lv.yWallTop, yAttic, 800, 1000, 800, "Esik", "2");
+  const rightGable = gableWin(W, pitchRad, lv.yWallTop, yAttic, 900, 1100, 700, "Magamistuba", "2");
+  windows.push(leftGable.info, rightGable.info);
+  if (rightGable.info.unit.split("×").map(Number)[1] < 1000) {
+    warnings.push("Katusekorruse magamistoa aken jääb madala kalde all pääsuakna soovitud kõrgusest madalamaks.");
+  }
   const door: WallOpening = {
-    at: 300,
-    width: 900,
+    at: 160,
+    width: 860,
     sill: 0,
     height: doorH,
-    label: `900×${doorH}`,
+    label: `860×${doorH}`,
     door: true,
     note: "Välisuks",
-  };
-  const winAt = 152 + Math.max(280, (L - 300) * 0.1);
-  const winW = Math.min(1000, Math.max(700, (L - 300) * 0.12));
-  const window: WallOpening = {
-    at: Math.min(winAt, bay.x - winW - 280),
-    width: winW,
-    sill: 900,
-    height: winH,
-    label: `${Math.round(winW)}×${winH}`,
-    panes: 1,
-    note: "Aken",
   };
   const bayHole: WallOpening = {
     at: bay.x,
@@ -352,19 +439,23 @@ function addWalls(
     label: `${Math.round(bay.w)}×${Math.round(bay.height)}`,
     panes: 3,
     bare: true,
-    note: "Erkriava",
+    note: "Elutuba, erker",
   };
-  let interiorAt = Math.max(420, L * 0.28);
-  if (interiorAt + 900 > chase.x0 - 500) interiorAt = Math.max(400, chase.x0 - 1600);
-  const interiorDoor: WallOpening = {
-    at: interiorAt,
-    width: 900,
-    sill: 0,
-    height: doorH,
-    label: `900×${doorH}`,
-    door: true,
-    note: "Siseuks",
+  const placeDoor = (x0: number, x1: number, note: string): WallOpening | null => {
+    if (x1 - x0 < 860) return null;
+    let at = x0 + (x1 - x0 - 800) / 2;
+    if (at + 800 > chase.x0 - 60 && at < chase.x1 + 60) {
+      const before = chase.x0 - 860;
+      const after = chase.x1 + 60;
+      if (before >= x0) at = before;
+      else if (after + 800 <= x1) at = after;
+      else return null;
+    }
+    if (at < 180 || at + 800 > L - 180) return null;
+    return { at, width: 800, sill: 0, height: doorH, label: `800×${doorH}`, door: true, note };
   };
+  const present = (items: Array<WallOpening | null>) =>
+    items.filter((item): item is WallOpening => item != null).sort((a, c) => a.at - c.at);
   const chimneyHole: WallOpening = {
     at: chase.x0 - 15,
     width: chase.sx + 30,
@@ -390,6 +481,7 @@ function addWalls(
     kilePile: "seinad-kile",
     exterior: true,
     gable: { baseStart: 0, base: W },
+    gableWindows: [leftGable.opening],
     openings: [door],
   });
   buildWall(b, {
@@ -408,7 +500,8 @@ function addWalls(
     kilePile: "seinad-kile",
     exterior: true,
     gable: { baseStart: 0, base: W },
-    openings: [],
+    gableWindows: [rightGable.opening],
+    openings: present([techWindow]),
   });
   buildWall(b, {
     ...common,
@@ -425,7 +518,7 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: true,
-    openings: [window, bayHole].sort((a, c) => a.at - c.at),
+    openings: present([hallWindow, bayHole]),
   });
   buildWall(b, {
     ...common,
@@ -442,7 +535,7 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: true,
-    openings: [],
+    openings: present([bedWindow, bathWindow]),
   });
   buildWall(b, {
     ...common,
@@ -459,9 +552,69 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: false,
-    openings: [interiorDoor, chimneyHole].sort((a, c) => a.at - c.at),
+    openings: present([
+      placeDoor(360, Math.min(hallEnd - 40, bath.x0), "Esikust magamistuppa"),
+      placeDoor(bath.x0 + 40, bath.x1 - 40, "Vannituppa"),
+      placeDoor(Math.max(bath.x1, chase.x1) + 80, L - 240, "Tehnoruumi"),
+      chimneyHole,
+    ]),
   });
-  return left.studStep;
+  for (const x of [bath.x0, bath.x1]) {
+    if (x < 500 || x > L - 500 || (x > chase.x0 - 40 && x < chase.x1 + 40)) continue;
+    buildWall(b, {
+      ...common,
+      along: "z",
+      outer: x,
+      inward: 1,
+      a: mid + 40,
+      b: W - 150,
+      name: "Pruss 50x100",
+      section: "50x100",
+      studD: INT_D_MM,
+      color: C.studIn,
+      layer: "seinad",
+      pile: "seinad",
+      kilePile: "seinad-kile",
+      exterior: false,
+      openings: [],
+    });
+  }
+  return { studStep: left.studStep, windows, warnings, bath };
+}
+
+function gableWin(
+  W: number,
+  pitchRad: number,
+  yWallTop: number,
+  yFloor: number,
+  width: number,
+  height: number,
+  sillAboveFloor: number,
+  room: string,
+  floor: string,
+): { opening: WallOpening; info: WindowInfo } {
+  const edgeRise = Math.tan(pitchRad) * Math.max(200, W / 2 - width / 2 - 80);
+  const available = yWallTop + edgeRise - yFloor - 80;
+  let sill = Math.min(sillAboveFloor, Math.max(150, available - height));
+  let h = Math.min(height, available - sill);
+  if (h < 400) {
+    sill = Math.max(120, available - 420);
+    h = Math.max(280, available - sill);
+  }
+  const info = windowInfo(room, floor, width, h, sill);
+  return {
+    info,
+    opening: {
+      at: W / 2 - width / 2,
+      width,
+      sill: Math.max(80, sill + (yFloor - yWallTop)),
+      height: h,
+      label: info.unit,
+      panes: width >= 900 ? 2 : 1,
+      unitLayer: "aknad",
+      note: `${room}, ${floor}. korrus, ava ${info.rough}, piirdelaud ${info.sillMm}${room === "Magamistuba" ? ", pääsuaken" : ""}`,
+    },
+  };
 }
 
 function addCeiling(

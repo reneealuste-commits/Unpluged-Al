@@ -103,6 +103,17 @@ export function App() {
             setWindowId(member?.ref ?? null);
           }}
         />
+        <div className="compass-hud" aria-label="Kompass">
+          <div className="rose">
+            <span className="rose-n">P</span>
+            <span className="rose-e">I</span>
+            <span className="rose-s">L</span>
+            <span className="rose-w">Ä</span>
+            <span className="rose-house" style={{ transform: `rotate(${sun.facing}deg)` }} />
+            <span className="rose-sun" style={{ transform: `rotate(${solar.azimuthDeg}deg)` }} />
+          </div>
+          <small>Põhi · päike {compassName(solar.azimuthDeg)}</small>
+        </div>
         <div className="hud">
           <div className="hud-top">
             <div className="title-chip">

@@ -1,4 +1,5 @@
 import { Edges, Grid, OrbitControls } from "@react-three/drei";
+import { ShadowEnvelope } from "./ShadowEnvelope";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
@@ -248,52 +249,80 @@ function CameraRig({
   return null;
 }
 
-function SunLight({ azimuth, altitude }: { azimuth: number; altitude: number }) {
+function SunLight({ azimuth, altitude, radius }: { azimuth: number; altitude: number; radius: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const az = (azimuth * Math.PI) / 180;
   const alt = (Math.max(altitude, 1) * Math.PI) / 180;
-  const dist = 28;
+  const dist = 32;
   const x = Math.sin(az) * Math.cos(alt) * dist;
   const y = Math.sin(alt) * dist;
   const z = Math.cos(az) * Math.cos(alt) * dist;
+  const half = Math.max(7.5, radius);
   useLayoutEffect(() => {
     const lamp = light.current;
     if (!lamp) return;
-    lamp.target.position.set(0, 1.4, 0);
+    lamp.target.position.set(0, 1.5, 0);
     lamp.target.updateMatrixWorld();
     if (!lamp.target.parent) lamp.parent?.add(lamp.target);
     const cam = lamp.shadow.camera;
-    cam.left = -11;
-    cam.right = 11;
-    cam.top = 11;
-    cam.bottom = -11;
-    cam.near = 0.8;
-    cam.far = 60;
+    cam.left = -half;
+    cam.right = half;
+    cam.top = half;
+    cam.bottom = -half;
+    cam.near = 1;
+    cam.far = 70;
     cam.updateProjectionMatrix();
-  }, [azimuth, altitude]);
+    lamp.shadow.bias = -0.00015;
+    lamp.shadow.normalBias = 0.012;
+  }, [azimuth, altitude, half]);
   return (
     <directionalLight
       ref={light}
       position={[x, Math.max(y, 4), z]}
-      intensity={altitude > 0 ? 2.8 : 0}
+      intensity={altitude > 0 ? 3.1 : 0}
       castShadow={altitude > 0}
-      shadow-mapSize={[2048, 2048]}
-      shadow-bias={-0.00035}
-      shadow-normalBias={0.035}
+      shadow-mapSize={[4096, 4096]}
+      shadow-bias={-0.00015}
+      shadow-normalBias={0.012}
     />
   );
 }
 
-function Compass({ northZ }: { northZ: number }) {
+function CompassRose({ azimuth, facing, place }: { azimuth: number; facing: number; place: [number, number, number] }) {
+  const ring = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, 1.15, 0, Math.PI * 2, false);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.92, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false });
+  }, []);
+  const mark = (deg: number, radius: number): [number, number, number] => {
+    const rad = (deg * Math.PI) / 180;
+    return [Math.sin(rad) * radius, 0.06, Math.cos(rad) * radius];
+  };
   return (
-    <group position={[0, 0.05, northZ]}>
-      <mesh position={[0, 0, -0.45]}>
-        <boxGeometry args={[0.07, 0.03, 0.85]} />
+    <group position={place}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} geometry={ring} position={[0, 0.03, 0]}>
         <meshStandardMaterial color="#1e3d34" />
       </mesh>
-      <mesh position={[0, 0.01, 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
-        <coneGeometry args={[0.16, 0.42, 4]} />
-        <meshStandardMaterial color="#c4512c" />
+      <mesh position={mark(0, 1.02)} rotation={[-Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.16, 0.42, 3]} />
+        <meshStandardMaterial color="#b4332a" />
+      </mesh>
+      {([90, 180, 270] as const).map((deg) => (
+        <mesh key={deg} position={mark(deg, 1.05)}>
+          <boxGeometry args={[0.08, 0.05, 0.22]} />
+          <meshStandardMaterial color="#1e3d34" />
+        </mesh>
+      ))}
+      <mesh position={mark(facing, 0.72)}>
+        <boxGeometry args={[0.1, 0.06, 0.28]} />
+        <meshStandardMaterial color="#245c48" />
+      </mesh>
+      <mesh position={mark(azimuth, 1.28)}>
+        <sphereGeometry args={[0.12, 16, 12]} />
+        <meshStandardMaterial color="#e2a122" emissive="#c48412" emissiveIntensity={0.6} />
       </mesh>
     </group>
   );
@@ -345,15 +374,15 @@ function World({
           <SelectedPieces member={selected} />
         </Mover>
       ) : null}
+      <ShadowEnvelope model={model} />
     </group>
   );
   return (
     <>
       <color attach="background" args={[night ? "#1b242c" : altitudeDeg < 10 ? "#f3d3ae" : "#d5e3e4"]} />
-      <hemisphereLight args={[night ? "#9eb0c4" : "#f7f4ee", night ? "#1c2430" : "#c9b495", night ? 0.16 : 0.38]} />
-      <ambientLight intensity={night ? 0.04 : 0.08} />
-      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} />
-      <directionalLight position={[-5, 3, 2]} intensity={night ? 0.03 : 0.1} />
+      <hemisphereLight args={[night ? "#9eb0c4" : "#f4f1ea", night ? "#1c2430" : "#b7a48a", night ? 0.12 : 0.16]} />
+      <ambientLight intensity={night ? 0.035 : 0.045} />
+      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.hypot(model.params.length, model.params.width) / 2000 + 2.4} />
       <Grid
         position={[0, -0.01, 0]}
         args={[1, 1]}
@@ -369,7 +398,11 @@ function World({
         side={THREE.DoubleSide}
       />
       {house}
-      <Compass northZ={model.params.width / 2000 + 1.7} />
+      <CompassRose
+        azimuth={azimuthDeg}
+        facing={facingDeg}
+        place={[model.params.length / 2000 + 2.8, 0.02, -model.params.width / 2000 - 1.5]}
+      />
       <OrbitControls
         makeDefault
         enableDamping

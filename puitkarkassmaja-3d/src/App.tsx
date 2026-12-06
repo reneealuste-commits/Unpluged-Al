@@ -205,6 +205,7 @@ export function App() {
           setEdits(null);
           setWindowId(null);
         }}
+        onJoints={(value) => setParams((current) => ({ ...current, showJoints: value }))}
         onSelect={(id) => {
           setSelectedId(id);
           const member = model.members.find((item) => item.id === id);

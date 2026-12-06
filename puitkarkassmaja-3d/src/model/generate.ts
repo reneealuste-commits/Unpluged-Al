@@ -18,6 +18,7 @@ import {
   STUD_T_MM,
 } from "./constants";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
+import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
 import { makeLevels } from "./levels";
 import { addPiece, addRun } from "./pieces";
@@ -88,6 +89,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang);
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
+  if (p.showJoints) buildJoints(b, L, W, lv.yWallTop, chase, p.rafterCC, p.vergeOverhang);
 
   const members = b.members;
   const joistLengths = members

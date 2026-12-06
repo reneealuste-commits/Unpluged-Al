@@ -132,6 +132,13 @@ describe("generateHouse", () => {
     expect(model.members.some((member) => member.name === "Käsipuu 45x70")).toBe(true);
     expect(model.members.some((member) => member.name === "Hüdroisolatsioon" && member.layer === "margruum")).toBe(true);
     expect(model.members.filter((member) => member.name === "Tihenduskrae").length).toBeGreaterThanOrEqual(8);
+    expect(model.members.some((member) => member.name === "Märgruumi plaat")).toBe(true);
+    expect(model.members.some((member) => member.name === "Krunt")).toBe(true);
+    expect(model.members.some((member) => member.name === "Ankrupolt M12")).toBe(false);
+    const joined = generateHouse({ ...DEFAULT_PARAMS, showJoints: true });
+    expect(joined.members.some((member) => member.name === "Ankrupolt M12")).toBe(true);
+    expect(joined.members.some((member) => member.name === "Naelutusnurk")).toBe(true);
+    expect(joined.members.some((member) => member.name === "Korstnaplekk")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

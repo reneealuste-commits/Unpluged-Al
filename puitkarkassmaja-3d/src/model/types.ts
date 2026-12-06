@@ -57,6 +57,8 @@ export interface Params {
   joistCC: number;
   rafterCC: number;
   floor: FloorType;
+  /** Generic fasteners and seals. Off until the user asks to see the joints. */
+  showJoints: boolean;
 }
 
 export interface BoxPart {

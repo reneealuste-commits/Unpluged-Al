@@ -29,6 +29,7 @@ interface PanelProps {
   onWindowRemove: (id: string) => void;
   onWindowAdd: (wall: WallId, floor: 1 | 2) => void;
   onWindowsReset: () => void;
+  onJoints: (value: boolean) => void;
 }
 
 const WALLS: Array<{ id: WallId; label: string }> = [
@@ -38,7 +39,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -78,6 +79,13 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             </label>
           ))}
         </div>
+        <label className={params.showJoints ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
+          <span>
+            Näita ühendusi
+            <small>Ankrupoldid, niiskustõke, naelutusnurgad, kruvid ja korstnaplekk. Üldised poekaubad, ilma margita.</small>
+          </span>
+        </label>
         <h3>Katus</h3>
         <p className="fine">Kalle muudab ainult harja kõrgust ja sarika pikkust. Räästas ja viil on eraldi, roovid jäävad räästa suhtes paigale.</p>
         <div className="fields">

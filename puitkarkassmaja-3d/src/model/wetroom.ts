@@ -27,6 +27,10 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
   sheet(b, "Märgruumiplaat", "12 mm", "sheet", C.lining, x0, x1, z1 - 16, yFloor, height, "x", 12, note);
   sheet(b, "Märgruumiplaat", "12 mm", "sheet", C.lining, z0, z1, x0 + 16, yFloor, height, "z", 12, note);
   sheet(b, "Märgruumiplaat", "12 mm", "sheet", C.lining, z0, z1, x1 - 16, yFloor, height, "z", 12, note);
+  sheet(b, "Krunt", "1 kiht", "sheet", "#efe6c9", x0, x1, z0 + 22, yFloor, height, "x", 2, `${note}, alus`);
+  sheet(b, "Krunt", "1 kiht", "sheet", "#efe6c9", x0, x1, z1 - 22, yFloor, height, "x", 2, `${note}, alus`);
+  sheet(b, "Krunt", "1 kiht", "sheet", "#efe6c9", z0, z1, x0 + 22, yFloor, height, "z", 2, `${note}, alus`);
+  sheet(b, "Krunt", "1 kiht", "sheet", "#efe6c9", z0, z1, x1 - 22, yFloor, height, "z", 2, `${note}, alus`);
 
   const floorArea = ((x1 - x0) * (z1 - z0)) / 1e6;
   b.add({
@@ -74,8 +78,77 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
     kind: "membrane",
     areaM2: floorArea,
     volumeM3: 0,
-    note: `${note}, põrand`,
+    note: `${note}, põrand, esimene kiht`,
     boxes: [{ cx: (x0 + x1) / 2, cy: hydroFloor, cz: (z0 + z1) / 2, sx: x1 - x0, sy: 4, sz: z1 - z0 }],
+  });
+  b.add({
+    name: "Hüdroisolatsioon",
+    section: "kile",
+    color: "#4e86ab",
+    layer: "margruum",
+    pile: "margruum",
+    kind: "membrane",
+    areaM2: floorArea,
+    volumeM3: 0,
+    note: `${note}, põrand, teine kiht`,
+    boxes: [{ cx: (x0 + x1) / 2, cy: hydroFloor + 5, cz: (z0 + z1) / 2, sx: x1 - x0 - 10, sy: 4, sz: z1 - z0 - 10 }],
+  });
+  const tileY = hydroFloor + 16;
+  b.add({
+    name: "Plaadiliim",
+    section: "3 mm",
+    color: "#d9d3c8",
+    layer: "margruum",
+    pile: "margruum",
+    kind: "sheet",
+    areaM2: floorArea,
+    volumeM3: 0,
+    note: `${note}, põrand`,
+    boxes: [{ cx: (x0 + x1) / 2, cy: tileY, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 3, sz: z1 - z0 - 16 }],
+  });
+  b.add({
+    name: "Märgruumi plaat",
+    section: "8 mm",
+    color: "#f4f1ea",
+    layer: "margruum",
+    pile: "margruum",
+    kind: "sheet",
+    areaM2: floorArea,
+    volumeM3: 0,
+    note: `${note}, põrandaplaat`,
+    boxes: [{ cx: (x0 + x1) / 2, cy: tileY + 6, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 8, sz: z1 - z0 - 16 }],
+  });
+  b.add({
+    name: "Vuugitäide",
+    section: "vuuk",
+    color: "#cfc8bc",
+    layer: "margruum",
+    pile: "margruum",
+    kind: "sheet",
+    areaM2: floorArea * 0.04,
+    volumeM3: 0,
+    note: `${note}, põranda vuugid`,
+    boxes: [{ cx: (x0 + x1) / 2, cy: tileY + 11, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 2, sz: z1 - z0 - 16 }],
+  });
+  sheet(b, "Plaadiliim", "3 mm", "sheet", "#d9d3c8", x0, x1, z0 + 28, yFloor, height - 40, "x", 3, `${note}, sein`);
+  sheet(b, "Märgruumi plaat", "8 mm", "sheet", "#f7f4ee", x0, x1, z0 + 34, yFloor, height - 40, "x", 8, `${note}, seinaplaat`);
+  addRun(b, {
+    name: "Silikoonhermeetik",
+    section: "300 ml",
+    color: "#f3f3f3",
+    layer: "margruum",
+    pile: "margruum",
+    kind: "sheet",
+    note: `${note}, põranda ja seina vuuk. Märjas ruumis silikoon, kuivas ruumis akrüül.`,
+    axis: "x",
+    from: x0 + 20,
+    to: x1 - 20,
+    cx: 0,
+    cy: yFloor + 14,
+    cz: z0 + 24,
+    sx: 1,
+    sy: 8,
+    sz: 8,
   });
   upturn(b, x0, x1, z0, yFloor, 100, "x", note);
   upturn(b, x0, x1, z1, yFloor, 100, "x", note);

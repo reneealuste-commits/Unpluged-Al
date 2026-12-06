@@ -142,6 +142,9 @@ describe("generateHouse", () => {
     const bedroom = generateHouse({ ...DEFAULT_PARAMS, showBedroom: true });
     expect(bedroom.members.some((member) => member.name === "Voodiraam")).toBe(true);
     expect(bedroom.members.some((member) => member.name === "Riidekapp")).toBe(true);
+    const vent = generateHouse({ ...DEFAULT_PARAMS, showVent: true });
+    expect(vent.members.some((member) => member.name === "Sissepuhke kanal")).toBe(true);
+    expect(vent.members.some((member) => member.name === "Väljatõmbe kanal")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

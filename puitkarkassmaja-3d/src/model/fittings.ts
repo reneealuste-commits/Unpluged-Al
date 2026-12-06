@@ -1,5 +1,5 @@
 import type { ModelBuilder } from "./builder";
-import { addPiece } from "./pieces";
+import { addPiece, addRun } from "./pieces";
 
 /** Simple bed and wardrobe in the ground-floor bedroom, against the back wall. */
 export function buildBedroom(b: ModelBuilder, bath0: number, W: number, yFloor: number) {
@@ -52,4 +52,67 @@ export function buildBedroom(b: ModelBuilder, bath0: number, W: number, yFloor: 
     sy: 2100,
     sz: 580,
   });
+}
+
+/** Simple balanced ventilation: supply toward bedrooms, extract from the wet rooms. */
+export function buildVent(b: ModelBuilder, L: number, W: number, yCeiling: number) {
+  const y = yCeiling - 80;
+  addRun(b, {
+    name: "Sissepuhke kanal",
+    section: "Ø125",
+    color: "#d7dde0",
+    layer: "kiled",
+    pile: "lagi-kile",
+    kind: "sheet",
+    note: "Värske õhk elu- ja magamistubadesse. Üldine toru, mitte nimeline seade.",
+    axis: "x",
+    from: 400,
+    to: L * 0.55,
+    cx: 0,
+    cy: y,
+    cz: W * 0.25,
+    sx: 1,
+    sy: 125,
+    sz: 125,
+  });
+  addRun(b, {
+    name: "Väljatõmbe kanal",
+    section: "Ø125",
+    color: "#b7c3c8",
+    layer: "kiled",
+    pile: "lagi-kile",
+    kind: "sheet",
+    note: "Väljatõmme vannitoast ja kööginurgast. Ventilatsioon kuivatab ka märga ruumi.",
+    axis: "x",
+    from: L * 0.4,
+    to: L - 400,
+    cx: 0,
+    cy: y,
+    cz: W * 0.72,
+    sx: 1,
+    sy: 125,
+    sz: 125,
+  });
+  for (const [x, z, name] of [
+    [900, W * 0.25, "Sissepuhke plaat"],
+    [L * 0.45, W * 0.25, "Sissepuhke plaat"],
+    [L * 0.55, W * 0.72, "Väljatõmbe plaat"],
+    [L - 800, W * 0.72, "Väljatõmbe plaat"],
+  ] as const) {
+    addPiece(b, {
+      name,
+      section: "Ø125",
+      color: "#eef2f3",
+      layer: "kiled",
+      pile: "lagi-kile",
+      kind: "sheet",
+      note: "Lae plafoon",
+      cx: x,
+      cy: y - 40,
+      cz: z,
+      sx: 180,
+      sy: 20,
+      sz: 180,
+    });
+  }
 }

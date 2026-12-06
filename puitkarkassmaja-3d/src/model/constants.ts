@@ -13,6 +13,7 @@ export const DEFAULT_PARAMS: Params = {
   floor: "laud",
   showJoints: false,
   showBedroom: false,
+  showVent: false,
 };
 
 export const LIMITS = {
@@ -107,5 +108,6 @@ export function clampParams(p: Params): Params {
     rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),
     showJoints: Boolean(p.showJoints),
     showBedroom: Boolean(p.showBedroom),
+    showVent: Boolean(p.showVent),
   };
 }

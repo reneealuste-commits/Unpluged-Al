@@ -17,7 +17,7 @@ import {
   STUD_D_MM,
   STUD_T_MM,
 } from "./constants";
-import { buildBedroom } from "./fittings";
+import { buildBedroom, buildVent } from "./fittings";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
@@ -96,6 +96,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     const bathStart = Math.max(900, bathEnd - 1400);
     buildBedroom(b, Math.max(bathStart + 800, bathEnd), W, lv.yFl1);
   }
+  if (p.showVent) buildVent(b, L, W, lv.yCeil0);
   if (p.showJoints) {
     buildJoints(
       b, L, W, lv.yWallTop, lv.yFl1, chase, p.rafterCC, p.vergeOverhang,

@@ -61,6 +61,8 @@ export interface Params {
   showJoints: boolean;
   /** Bed and wardrobe in the ground-floor bedroom. */
   showBedroom: boolean;
+  /** Supply and extract ducts under the ceiling. */
+  showVent: boolean;
 }
 
 export interface BoxPart {

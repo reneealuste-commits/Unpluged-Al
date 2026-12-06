@@ -157,6 +157,9 @@ describe("generateHouse", () => {
     expect(metal.members.some((member) => member.name === "Katuseplekk")).toBe(true);
     expect(metal.members.filter((member) => member.name === "Päikesepaneel").length).toBe(metal.solarCount);
     expect(metal.solarCount).toBeGreaterThan(0);
+    const stove = generateHouse({ ...DEFAULT_PARAMS, showStove: true });
+    expect(stove.members.some((member) => member.name === "Ahju keha")).toBe(true);
+    expect(stove.members.filter((member) => member.name === "Elektriradiaator").length).toBe(1);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

@@ -228,6 +228,7 @@ export function App() {
         onLayout={(value) => setParams((current) => ({ ...current, showLayout: value }))}
         onExtraRoom={(value) => setParams((current) => ({ ...current, extraRoom: value, showLayout: value ? true : current.showLayout }))}
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
+        onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         focusId={focusId}
         onFocus={(id) => {
           setFocusId(id);

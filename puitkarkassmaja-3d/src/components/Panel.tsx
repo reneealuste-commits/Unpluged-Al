@@ -39,6 +39,7 @@ interface PanelProps {
   onLayout: (value: boolean) => void;
   onExtraRoom: (value: boolean) => void;
   onSolar: (value: boolean) => void;
+  onStove: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -50,7 +51,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -156,6 +157,13 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <small>Üks vahesein elutoa otsas.</small>
           </span>
         </button>
+        <label className={params.showStove ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showStove} onChange={(event) => onStove(event.target.checked)} />
+          <span>
+            Salvestav ahi
+            <small>Kividega ahi maja südames, jäme odav puit. Elekter ainult märjas ruumis.</small>
+          </span>
+        </label>
         <label className={params.showJoints ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
           <span>

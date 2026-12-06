@@ -217,3 +217,62 @@ export function buildLayout(
     });
   }
 }
+
+/** Masonry stove against the chimney, facing the open hall and living room. */
+export function buildStove(
+  b: ModelBuilder,
+  chase: { cx: number; z0: number },
+  yFloor: number,
+  bath: { x0: number; x1: number },
+  W: number,
+) {
+  const depth = 820;
+  const width = 1100;
+  const height = 1700;
+  const z = chase.z0 - depth / 2 - 30;
+  addPiece(b, {
+    name: "Ahju keha",
+    section: "müüritis",
+    color: "#c4b2a2",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "masonry",
+    note: "Soojust salvestav ahi maja südames, korstna vastas. Põletab jämedat odavat puitu. Elutuba ja esik on selle ümber avatud.",
+    cx: chase.cx,
+    cy: yFloor + height / 2,
+    cz: z,
+    sx: width,
+    sy: height,
+    sz: depth,
+  });
+  addPiece(b, {
+    name: "Ahju suu",
+    section: "kolle",
+    color: "#2a2420",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "opening",
+    note: "Kolle elutoa poole. Uksed teistes tubades jäävad suletavaks.",
+    cx: chase.cx,
+    cy: yFloor + 420,
+    cz: z - depth / 2 + 20,
+    sx: 420,
+    sy: 360,
+    sz: 40,
+  });
+  addPiece(b, {
+    name: "Elektriradiaator",
+    section: "230 V",
+    color: "#f7f7f5",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Elekter kütteks ainult märjas ruumis. Ülejäänud maja kütab ahi.",
+    cx: (bath.x0 + bath.x1) / 2,
+    cy: yFloor + 500,
+    cz: W - 80,
+    sx: 500,
+    sy: 400,
+    sz: 60,
+  });
+}

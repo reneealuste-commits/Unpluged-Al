@@ -76,6 +76,8 @@ export interface Params {
   roofCover: RoofCover;
   /** Standard modules on the front slope, which faces south when the front faces south. */
   showSolar: boolean;
+  /** Heat-storing masonry stove at the chimney, electric heat only in the wet room. */
+  showStove: boolean;
 }
 
 export interface BoxPart {

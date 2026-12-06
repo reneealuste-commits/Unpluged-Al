@@ -20,6 +20,7 @@ export const DEFAULT_PARAMS: Params = {
   extraRoom: false,
   roofCover: "kivi",
   showSolar: false,
+  showStove: false,
 };
 
 export const LIMITS = {
@@ -122,5 +123,6 @@ export function clampParams(p: Params): Params {
     extraRoom: Boolean(p.extraRoom),
     roofCover: ROOF_COVERS.includes(p.roofCover) ? p.roofCover : "kivi",
     showSolar: Boolean(p.showSolar),
+    showStove: Boolean(p.showStove),
   };
 }

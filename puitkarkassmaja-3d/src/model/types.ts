@@ -80,6 +80,8 @@ export interface Params {
   showStove: boolean;
   /** Draw the wet-room fall steeper so it can be seen. The real slope stays 1:100 and 1:50. */
   slopeExaggerated: boolean;
+  /** Cold and hot pipes, drains, and a water heater in the technical room. */
+  showPlumbing: boolean;
 }
 
 export interface BoxPart {

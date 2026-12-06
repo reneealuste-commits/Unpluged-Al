@@ -22,6 +22,7 @@ export const DEFAULT_PARAMS: Params = {
   showSolar: false,
   showStove: false,
   slopeExaggerated: false,
+  showPlumbing: false,
 };
 
 export const LIMITS = {
@@ -126,5 +127,6 @@ export function clampParams(p: Params): Params {
     showSolar: Boolean(p.showSolar),
     showStove: Boolean(p.showStove),
     slopeExaggerated: Boolean(p.slopeExaggerated),
+    showPlumbing: Boolean(p.showPlumbing),
   };
 }

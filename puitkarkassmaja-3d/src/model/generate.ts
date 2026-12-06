@@ -18,6 +18,7 @@ import {
   STUD_T_MM,
 } from "./constants";
 import { buildBedroom, buildLayout, buildOutlets, buildStove, buildVent } from "./fittings";
+import { buildPlumbing } from "./services";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
@@ -103,6 +104,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   if (p.showOutlets) buildOutlets(b, L, W, lv.yFl1, yAttic, hallEnd);
   if (p.showLayout || p.extraRoom) buildLayout(b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout);
   if (p.showStove) buildStove(b, chase, lv.yFl1, walls.bath, W);
+  if (p.showPlumbing) buildPlumbing(b, L, W, lv.yFl1, hallEnd, walls.bath);
   if (p.showJoints) {
     buildJoints(
       b, L, W, lv.yWallTop, lv.yFl1, chase, p.rafterCC, p.vergeOverhang,

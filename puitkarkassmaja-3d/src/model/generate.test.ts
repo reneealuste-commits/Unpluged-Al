@@ -164,6 +164,11 @@ describe("generateHouse", () => {
       Math.max(...house.members.filter((member) => member.name === "Kaldevalu").map((member) => Math.max(...member.boxes.map((box) => box.size[1]))));
     expect(heightOf(generateHouse({ ...DEFAULT_PARAMS, slopeExaggerated: true }))).toBeGreaterThan(heightOf(model) * 4);
     expect(model.joints.some((joint) => joint.id === "wetfloor")).toBe(true);
+    const water = generateHouse({ ...DEFAULT_PARAMS, showPlumbing: true });
+    expect(water.members.some((member) => member.name === "Veeboiler")).toBe(true);
+    expect(water.members.some((member) => member.name === "Külmaveetoru")).toBe(true);
+    expect(water.members.some((member) => member.name === "Soojaveetoru")).toBe(true);
+    expect(water.members.some((member) => member.name === "Kanalisatsioonitoru")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

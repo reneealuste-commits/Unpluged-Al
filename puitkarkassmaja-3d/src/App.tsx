@@ -230,6 +230,7 @@ export function App() {
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
+        onPlumbing={(value) => setParams((current) => ({ ...current, showPlumbing: value }))}
         onWetClose={() => {
           setParams((current) => ({ ...current, slopeExaggerated: true }));
           setLayers((current) => ({ ...current, margruum: true }));

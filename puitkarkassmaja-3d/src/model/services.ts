@@ -282,3 +282,106 @@ export function buildStorage(b: ModelBuilder, L: number, W: number, yFloor: numb
     sz: 420,
   });
 }
+
+/** Typical Estonian ground under the house. The real layers come from the Maa-amet map. */
+export function buildSoil(b: ModelBuilder, L: number, W: number, yGround: number) {
+  const top = 250;
+  const sand = 700;
+  const clay = 900;
+  const skirt = 1600;
+  addPiece(b, {
+    name: "Liiv või moreen",
+    section: `${sand} mm`,
+    color: "#c4b48a",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    note: "Tüüpiline kandekiht mulla all. Päris pinnas tuleb Maa-ameti mullakaardilt, mitte sellest joonisest.",
+    cx: L / 2,
+    cy: yGround - top - sand / 2,
+    cz: W / 2,
+    sx: L + skirt,
+    sy: sand,
+    sz: W + skirt,
+  });
+  addPiece(b, {
+    name: "Savi",
+    section: `${clay} mm`,
+    color: "#8d6b55",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    note: "Sügavam tüüpiline kiht. Vesi liigub selles aeglaselt.",
+    cx: L / 2,
+    cy: yGround - top - sand - clay / 2,
+    cz: W / 2,
+    sx: L + skirt,
+    sy: clay,
+    sz: W + skirt,
+  });
+  const bands: Array<[number, number, number, number]> = [
+    [L / 2, -skirt / 2, L + skirt * 2, skirt],
+    [L / 2, W + skirt / 2, L + skirt * 2, skirt],
+    [-skirt / 2, W / 2, skirt, W],
+    [L + skirt / 2, W / 2, skirt, W],
+  ];
+  for (const [cx, cz, sx, sz] of bands) {
+    addPiece(b, {
+      name: "Mullakiht",
+      section: `${top} mm`,
+      color: "#6b5344",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Kasvumuld maja ümber. Maja alt on see ära võetud.",
+      cx,
+      cy: yGround - top / 2,
+      cz,
+      sx,
+      sy: top,
+      sz,
+    });
+    addPiece(b, {
+      name: "Killustik",
+      section: "drenaaž",
+      color: "#b7b2a8",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Killustik talla kõrval. Drenaažitoru jääb selle sisse.",
+      cx: cx < 0 ? 180 : cx > L ? L - 180 : cx,
+      cy: yGround - 280,
+      cz: cz < 0 ? 180 : cz > W ? W - 180 : cz,
+      sx: sx > sz ? L - 200 : 360,
+      sy: 280,
+      sz: sz > sx ? W - 200 : 360,
+    });
+  }
+  const pipeY = yGround - 360;
+  const loop: Array<["x" | "z", number, number, number]> = [
+    ["x", 200, L - 200, 220],
+    ["x", 200, L - 200, W - 220],
+    ["z", 220, W - 220, 200],
+    ["z", 220, W - 220, L - 200],
+  ];
+  for (const [axis, from, to, at] of loop) {
+    addRun(b, {
+      name: "Drenaažitoru",
+      section: "Ø110",
+      color: "#3d4a52",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Toru ümber maja, killustikus, kalle eemale. Joonisel on ta loodis.",
+      axis,
+      from,
+      to,
+      cx: axis === "z" ? at : 0,
+      cy: pipeY,
+      cz: axis === "x" ? at : 0,
+      sx: 70,
+      sy: 70,
+      sz: 70,
+    });
+  }
+}

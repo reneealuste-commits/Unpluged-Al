@@ -84,6 +84,8 @@ export interface Params {
   showPlumbing: boolean;
   /** A shelf indoors and a separate timber tool shed. */
   showStorage: boolean;
+  /** Typical soil layers, gravel and a drainage pipe under and around the house. */
+  showSoil: boolean;
 }
 
 export interface BoxPart {

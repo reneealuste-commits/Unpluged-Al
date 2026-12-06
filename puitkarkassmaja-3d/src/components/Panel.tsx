@@ -44,6 +44,7 @@ interface PanelProps {
   onWetClose: () => void;
   onPlumbing: (value: boolean) => void;
   onStorage: (value: boolean) => void;
+  onSoil: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -55,7 +56,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -193,6 +194,13 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>
             Panipaik ja tööriistakuur
             <small>Riiul tehnoruumis ja eraldi väike puitkuur maja paremal.</small>
+          </span>
+        </label>
+        <label className={params.showSoil ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showSoil} onChange={(event) => onSoil(event.target.checked)} />
+          <span>
+            Pinnas ja drenaaž
+            <small>Muld, liiv või moreen, savi. Killustik ja toru talla kõrval.</small>
           </span>
         </label>
         <label className={params.showJoints ? "choice on" : "choice"}>

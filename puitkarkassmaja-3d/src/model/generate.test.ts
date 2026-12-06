@@ -172,6 +172,11 @@ describe("generateHouse", () => {
     const store = generateHouse({ ...DEFAULT_PARAMS, showStorage: true });
     expect(store.members.some((member) => member.name === "Panipaiga riiul")).toBe(true);
     expect(store.members.some((member) => member.name === "Kuurikatus")).toBe(true);
+    const soil = generateHouse({ ...DEFAULT_PARAMS, showSoil: true });
+    expect(soil.members.some((member) => member.name === "Mullakiht")).toBe(true);
+    expect(soil.members.some((member) => member.name === "Liiv või moreen")).toBe(true);
+    expect(soil.members.some((member) => member.name === "Savi")).toBe(true);
+    expect(soil.members.some((member) => member.name === "Drenaažitoru")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

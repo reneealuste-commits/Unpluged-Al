@@ -169,6 +169,9 @@ describe("generateHouse", () => {
     expect(water.members.some((member) => member.name === "Külmaveetoru")).toBe(true);
     expect(water.members.some((member) => member.name === "Soojaveetoru")).toBe(true);
     expect(water.members.some((member) => member.name === "Kanalisatsioonitoru")).toBe(true);
+    const store = generateHouse({ ...DEFAULT_PARAMS, showStorage: true });
+    expect(store.members.some((member) => member.name === "Panipaiga riiul")).toBe(true);
+    expect(store.members.some((member) => member.name === "Kuurikatus")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

@@ -158,3 +158,127 @@ export function buildPlumbing(
     sz: 1,
   });
 }
+
+/** A shelf in the technical room and a small timber shed beside the house. */
+export function buildStorage(b: ModelBuilder, L: number, W: number, yFloor: number, yGround: number) {
+  const mid = W / 2;
+  addPiece(b, {
+    name: "Panipaiga riiul",
+    section: "900x1800",
+    color: "#c4a574",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Riiul tehnoruumis. Hoiukoht majas, mitte tööriistade kuur.",
+    cx: L - 220,
+    cy: yFloor + 900,
+    cz: mid + 500,
+    sx: 280,
+    sy: 1600,
+    sz: 900,
+  });
+
+  const x = L + 2100;
+  const z = W * 0.68;
+  const w = 1800;
+  const d = 1400;
+  const h = 2100;
+  const y0 = yGround + 40;
+  addPiece(b, {
+    name: "Kuuripõrand",
+    section: "28 mm",
+    color: "#c9b48a",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "timber",
+    note: "Eraldi väike puitkuur tööriistadele, majast eemal paremal.",
+    cx: x,
+    cy: y0 + 20,
+    cz: z,
+    sx: w,
+    sy: 28,
+    sz: d,
+  });
+  for (const [px, pz] of [
+    [x - w / 2 + 40, z - d / 2 + 40],
+    [x + w / 2 - 40, z - d / 2 + 40],
+    [x - w / 2 + 40, z + d / 2 - 40],
+    [x + w / 2 - 40, z + d / 2 - 40],
+  ] as const) {
+    addPiece(b, {
+      name: "Kuuripost",
+      section: "95x95",
+      color: "#6a5038",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "timber",
+      note: "Tööriistakuuri nurk",
+      cx: px,
+      cy: y0 + h / 2,
+      cz: pz,
+      sx: 95,
+      sy: h,
+      sz: 95,
+    });
+  }
+  addPiece(b, {
+    name: "Kuurilaud",
+    section: "21 mm",
+    color: "#efe6d6",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: "Kuurisein. Uks on lahtine ava esiküljel.",
+    cx: x,
+    cy: y0 + h / 2,
+    cz: z + d / 2,
+    sx: w,
+    sy: h,
+    sz: 21,
+  });
+  addPiece(b, {
+    name: "Kuurilaud",
+    section: "21 mm",
+    color: "#efe6d6",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: "Kuurisein",
+    cx: x,
+    cy: y0 + h / 2,
+    cz: z - d / 2,
+    sx: w,
+    sy: h,
+    sz: 21,
+  });
+  addPiece(b, {
+    name: "Kuurikatus",
+    section: "laud",
+    color: "#8e98a1",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note: "Ühepoolne odav kate. Kalle on joonisel lame.",
+    cx: x,
+    cy: y0 + h + 30,
+    cz: z,
+    sx: w + 160,
+    sy: 24,
+    sz: d + 160,
+  });
+  addPiece(b, {
+    name: "Töölaud",
+    section: "laud",
+    color: "#a67c52",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "timber",
+    note: "Tööriistade laud kuuris.",
+    cx: x,
+    cy: y0 + 780,
+    cz: z + d / 2 - 180,
+    sx: w - 200,
+    sy: 40,
+    sz: 420,
+  });
+}

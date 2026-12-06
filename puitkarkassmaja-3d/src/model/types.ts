@@ -82,6 +82,8 @@ export interface Params {
   slopeExaggerated: boolean;
   /** Cold and hot pipes, drains, and a water heater in the technical room. */
   showPlumbing: boolean;
+  /** A shelf indoors and a separate timber tool shed. */
+  showStorage: boolean;
 }
 
 export interface BoxPart {

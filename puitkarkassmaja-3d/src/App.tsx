@@ -231,6 +231,7 @@ export function App() {
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
         onPlumbing={(value) => setParams((current) => ({ ...current, showPlumbing: value }))}
+        onStorage={(value) => setParams((current) => ({ ...current, showStorage: value }))}
         onWetClose={() => {
           setParams((current) => ({ ...current, slopeExaggerated: true }));
           setLayers((current) => ({ ...current, margruum: true }));

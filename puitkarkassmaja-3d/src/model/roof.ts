@@ -96,7 +96,7 @@ export function buildRoof(
     for (const x of rafters.xs) {
       const p = point(sl, sl.length / 2, RAFTER_D_MM / 2, x);
       addPiece(b, {
-        name: "Katusesarikad 50x150",
+        name: "Katusesarikad 45x145",
         section: "50x150",
         color: C.rafter,
         layer: "katus",
@@ -104,7 +104,7 @@ export function buildRoof(
         cx: p.x,
         cy: p.y,
         cz: p.z,
-        sx: 50,
+        sx: 45,
         sy: RAFTER_D_MM,
         sz: sl.length,
         rot: [sl.rotX, 0, 0],
@@ -136,7 +136,7 @@ export function buildRoof(
   const xRuns = cutSpan(-verge, L + verge, chase.x0 - 10, chase.x1 + 10);
   for (const [s, e] of xRuns) {
     addRun(b, {
-      name: "Harjapruss 50x200",
+      name: "Harjapruss 45x195",
       section: "50x200",
       color: C.ridge,
       layer: "katus",
@@ -149,8 +149,8 @@ export function buildRoof(
       cy: ridgeY + 10,
       cz: W / 2,
       sx: 1,
-      sy: 200,
-      sz: 50,
+      sy: 195,
+      sz: 45,
     });
   }
 

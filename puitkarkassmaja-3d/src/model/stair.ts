@@ -132,7 +132,7 @@ function flight(
   const sides = axis === "x" ? [box.z0 + 40, box.z1 - 40] : [box.x0 + 40, box.x1 - 40];
   for (const side of sides) {
     addPiece(b, {
-      name: "Trepi põsk 50x200",
+      name: "Trepi põsk 45x195",
       section: "50x200",
       color: C.joistF,
       layer: "korrus",
@@ -141,9 +141,9 @@ function flight(
       cx: axis === "x" ? (box.x0 + box.x1) / 2 : side,
       cy: (y0 + y1) / 2,
       cz: axis === "x" ? side : (box.z0 + box.z1) / 2,
-      sx: axis === "x" ? len : 50,
-      sy: 200,
-      sz: axis === "x" ? 50 : len,
+      sx: axis === "x" ? len : 45,
+      sy: 195,
+      sz: axis === "x" ? 45 : len,
       rot,
     });
   }

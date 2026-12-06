@@ -200,16 +200,16 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
     }
     for (const [s, e] of bottom) platePiece(s, e, lv.yBp0, lv.yBp1);
     for (const [s, e] of top) {
-      platePiece(s, e, lv.yStud1, lv.yStud1 + 50);
-      platePiece(s, e, lv.yStud1 + 50, lv.yWallTop);
+      platePiece(s, e, lv.yStud1, lv.yStud1 + 45);
+      platePiece(s, e, lv.yStud1 + 45, lv.yWallTop);
     }
   }
 
   function header(o: OpeningIn, y0: number, y1: number) {
     const plies = Math.max(1, Math.round(w.studD / w.studT));
     const len = o.width + 2 * w.studT;
-    const depth = o.width > 1800 ? 250 : o.width > 1200 ? 200 : 150;
-    const name = `Sillus 50x${depth}`;
+    const depth = o.width > 1800 ? 220 : o.width > 1200 ? 195 : 145;
+    const name = `Sillus 45x${depth}`;
     const section = `50x${depth}`;
     const mid = o.at + o.width / 2;
     const h = Math.min(y1 - y0, depth);
@@ -262,7 +262,7 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       const dc = depthCenter();
       if (w.along === "x") {
         b.add({
-          name: "Pruss 50x50",
+          name: "Pruss 45x45",
           section: "50x50",
           color: C.nog,
           layer: w.layer,
@@ -273,14 +273,14 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
         });
       } else {
         b.add({
-          name: "Pruss 50x50",
+          name: "Pruss 45x45",
           section: "50x50",
           color: C.nog,
           layer: w.layer,
           pile: w.pile,
           kind: "timber",
           note: "Sidetala",
-          boxes: [{ cx: dc, cy: y, cz: mid, sx: 50, sy: 50, sz: gap }],
+          boxes: [{ cx: dc, cy: y, cz: mid, sx: 45, sy: 45, sz: gap }],
         });
       }
     }

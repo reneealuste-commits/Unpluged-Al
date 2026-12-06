@@ -269,7 +269,7 @@ function nogginRun(b: ModelBuilder, a: number, c: number, fixed: number, yFloor:
       const e = a + step * (i + 1) - 20;
       if (e - s < 80) continue;
       addRun(b, {
-        name: "Kinnituspruss 50x100",
+        name: "Kinnituspruss 45x95",
         section: "50x100",
         color: C.nog,
         layer: "margruum",

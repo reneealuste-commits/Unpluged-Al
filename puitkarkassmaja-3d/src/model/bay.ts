@@ -22,7 +22,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
     const zA = z0 + 40;
     const zB = 200;
     addPiece(b, {
-      name: "Põrandatalad 63x200",
+      name: "Põrandatalad 45x220",
       section: "63x200",
       color: C.joistF,
       layer: "porand",
@@ -37,7 +37,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
     });
   }
   addPiece(b, {
-    name: "Põrandatalad 63x200",
+    name: "Põrandatalad 45x220",
     section: "63x200",
     color: C.joistF,
     layer: "porand",
@@ -83,7 +83,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
     }
   };
   const timber = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => ({
-    name: "Pruss 50x150",
+    name: "Pruss 45x145",
     section: "50x150",
     color: C.stud,
     layer: "seinad" as const,
@@ -214,7 +214,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
   const { centers: rx } = gridCenters(x0 + 40, x1 - 40, 520);
   for (const x of rx) {
     addPiece(b, {
-      name: "Katusesarikad 50x150",
+      name: "Katusesarikad 45x145",
       section: "50x150",
       color: C.rafter,
       layer: "katus",
@@ -223,8 +223,8 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
       cx: x,
       cy: (yLow + yHigh) / 2,
       cz: (zA + zB) / 2,
-      sx: 50,
-      sy: 150,
+      sx: 45,
+      sy: 145,
       sz: len,
       rot: [rotX, 0, 0],
     });

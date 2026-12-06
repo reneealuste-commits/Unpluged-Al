@@ -93,13 +93,13 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
 
   const members = b.members;
   const joistLengths = members
-    .filter((m) => m.name === "Põrandatalad 63x200" && (m.lengthMm ?? 0) > 1500)
+    .filter((m) => m.name === "Põrandatalad 45x220" && (m.lengthMm ?? 0) > 1500)
     .map((m) => m.lengthMm ?? 0)
     .sort((a, c) => a - c);
   const floorSpan = joistLengths.length ? joistLengths[Math.floor(joistLengths.length / 2)] : Math.round(mid - 180);
   if (floorSpan > 4200) {
     warnings.push(
-      `Põrandatala sille on ${floorSpan} mm. 63×200 talale on see pikk; päris majas kontrolli kandevõimet või tihenda sammu.`,
+      `Põrandatala sille on ${floorSpan} mm. 45×220 talale on see pikk; päris majas kontrolli kandevõimet või tihenda sammu.`,
     );
   }
   if (roof.rafterLengthMm > 5400) {
@@ -229,7 +229,7 @@ function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chas
 
   const beam = (nameNote: string, x0: number, x1: number, z0: number, z1: number, axis: "x" | "z") => {
     addRun(b, {
-      name: "Alustala 100x200",
+      name: "Alustala 45x195",
       section: "100x200",
       color: C.alu,
       layer: "vundament",
@@ -277,7 +277,7 @@ function addFloor(
       for (const [a, c] of parts) {
         if (c - a < 80) continue;
         addPiece(b, {
-          name: "Põrandatalad 63x200",
+          name: "Põrandatalad 45x220",
           section: "63x200",
           color: C.joistF,
           layer: "porand",
@@ -505,7 +505,7 @@ function addWalls(
     inward: 1,
     a: 0,
     b: W,
-    name: "Pruss 50x150",
+    name: "Pruss 45x145",
     section: "50x150",
     studD: STUD_D_MM,
     color: C.stud,
@@ -524,7 +524,7 @@ function addWalls(
     inward: -1,
     a: 0,
     b: W,
-    name: "Pruss 50x150",
+    name: "Pruss 45x145",
     section: "50x150",
     studD: STUD_D_MM,
     color: C.stud,
@@ -543,7 +543,7 @@ function addWalls(
     inward: 1,
     a: 152,
     b: L - 152,
-    name: "Pruss 50x150",
+    name: "Pruss 45x145",
     section: "50x150",
     studD: STUD_D_MM,
     color: C.stud,
@@ -560,7 +560,7 @@ function addWalls(
     inward: -1,
     a: 152,
     b: L - 152,
-    name: "Pruss 50x150",
+    name: "Pruss 45x145",
     section: "50x150",
     studD: STUD_D_MM,
     color: C.stud,
@@ -577,7 +577,7 @@ function addWalls(
     inward: 1,
     a: 152,
     b: L - 152,
-    name: "Pruss 50x100",
+    name: "Pruss 45x95",
     section: "50x100",
     studD: INT_D_MM,
     color: C.studIn,
@@ -601,7 +601,7 @@ function addWalls(
       inward: 1,
       a: mid + 40,
       b: W - 150,
-      name: "Pruss 50x100",
+      name: "Pruss 45x95",
       section: "50x100",
       studD: INT_D_MM,
       color: C.studIn,
@@ -713,7 +713,7 @@ function addCeiling(
       for (const [a, c] of parts) {
         if (c - a < 80) continue;
         addPiece(b, {
-          name: "Laetalad 50x200",
+          name: "Laetalad 45x195",
           section: "50x200",
           color: C.joistC,
           layer: "korrus",
@@ -722,7 +722,7 @@ function addCeiling(
           cx: x,
           cy: (y0 + y1) / 2,
           cz: (a + c) / 2,
-          sx: 50,
+          sx: 45,
           sy: CEIL_JOIST_H_MM,
           sz: c - a,
         });

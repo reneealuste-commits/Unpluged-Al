@@ -39,7 +39,7 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
       sz: 360,
     });
     addPiece(b, {
-      name: "Pruss 100x100",
+      name: "Pruss 95x95",
       section: "100x100",
       color: C.post,
       layer: "terrass",
@@ -48,14 +48,14 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
       cx: postX,
       cy: (ground + yLow - 50) / 2,
       cz: z,
-      sx: 100,
+      sx: 95,
       sy: yLow - 50 - ground,
-      sz: 100,
+      sz: 95,
     });
   }
 
   addRun(b, {
-    name: "Pruss 100x100",
+    name: "Pruss 95x95",
     section: "100x100",
     color: C.post,
     layer: "terrass",
@@ -67,12 +67,12 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
     cx: postX,
     cy: yLow,
     cz: 0,
-    sx: 100,
+    sx: 95,
     sy: 100,
     sz: 1,
   });
   addRun(b, {
-    name: "Pruss 100x100",
+    name: "Pruss 95x95",
     section: "100x100",
     color: C.post,
     layer: "terrass",
@@ -84,13 +84,13 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
     cx: -70,
     cy: yHigh - 40,
     cz: 0,
-    sx: 100,
+    sx: 95,
     sy: 100,
     sz: 1,
   });
 
   addRun(b, {
-    name: "Põranda alustoed 50x100 immutatud puidust",
+    name: "Põranda alustoed 45x95 immutatud puidust",
     section: "50x100",
     color: C.treatedDark,
     layer: "terrass",
@@ -108,7 +108,7 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
     sz: 1,
   });
   addRun(b, {
-    name: "Põranda alustoed 50x100 immutatud puidust",
+    name: "Põranda alustoed 45x95 immutatud puidust",
     section: "50x100",
     color: C.treatedDark,
     layer: "terrass",
@@ -131,7 +131,7 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
     const xA = x0 + 170;
     const xB = -20;
     addPiece(b, {
-      name: "Põranda alustoed 50x100 immutatud puidust",
+      name: "Põranda alustoed 45x95 immutatud puidust",
       section: "50x100",
       color: C.treated,
       layer: "terrass",
@@ -179,7 +179,7 @@ export function buildTerrace(b: ModelBuilder, L: number, W: number, lv: Levels) 
   const { centers: rz } = gridCenters(z0 + 80, z1 - 80, 600);
   for (const z of rz) {
     addPiece(b, {
-      name: "Terassi sarikad 50x100",
+      name: "Terassi sarikad 45x95",
       section: "50x100",
       color: C.treatedDark,
       layer: "terrass",
@@ -239,7 +239,7 @@ function buildSteps(b: ModelBuilder, lv: Levels, x0: number, z0: number, deckTop
   const rotX = Math.atan2(-dy / len, dz / len);
   for (const x of [xA + 40, xB - 40]) {
     addPiece(b, {
-      name: "Põranda alustoed 50x100 immutatud puidust",
+      name: "Põranda alustoed 45x95 immutatud puidust",
       section: "50x100",
       color: C.treatedDark,
       layer: "terrass",

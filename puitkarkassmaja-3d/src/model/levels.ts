@@ -21,20 +21,20 @@ export interface Levels {
 /** Vertical stack in millimetres. Foundation top is y = 0; ground is yFound0. */
 export function makeLevels(wallHeight: number, finishAboveJoist = 53): Levels {
   const yAlu0 = 0;
-  const yAlu1 = 100;
-  const yJoist0 = 100;
-  const yJoist1 = 300;
+  const yAlu1 = 45;
+  const yJoist0 = yAlu1;
+  const yJoist1 = yJoist0 + 220;
   const yFl0 = yJoist1;
   const yFl1 = yJoist1 + finishAboveJoist;
   const yBatt0 = yJoist1;
   const yBatt1 = yJoist1 + Math.min(25, finishAboveJoist);
   const yBp0 = yFl1;
-  const yBp1 = yFl1 + 50;
+  const yBp1 = yFl1 + 45;
   const yStud0 = yBp1;
   const yStud1 = yStud0 + wallHeight;
-  const yWallTop = yStud1 + 100;
+  const yWallTop = yStud1 + 90;
   const yCeil1 = yWallTop;
-  const yCeil0 = yWallTop - 200;
+  const yCeil0 = yWallTop - 195;
   return {
     yAlu0,
     yAlu1,

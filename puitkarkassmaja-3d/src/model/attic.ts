@@ -118,7 +118,7 @@ export function buildAttic(
     to: W - 120,
     cx: 70,
     cz: 0,
-    sx: 50,
+    sx: 45,
     sz: 1,
   });
   addRun(b, {
@@ -128,7 +128,7 @@ export function buildAttic(
     to: W - 120,
     cx: L - 70,
     cz: 0,
-    sx: 50,
+    sx: 45,
     sz: 1,
   });
 
@@ -145,7 +145,7 @@ export function buildAttic(
       const z = (z0 + z1) / 2;
       if (holes.some((hole) => z > hole.z0 && z < hole.z1 && gap1 > hole.x0 && gap0 < hole.x1)) continue;
       addPiece(b, {
-        name: "Sildamine 50x200",
+        name: "Sildamine 45x195",
         section: "50x200",
         color: C.joistC,
         layer: "korrus",
@@ -155,7 +155,7 @@ export function buildAttic(
         cy: yMid,
         cz: z,
         sx: gap1 - gap0,
-        sy: 200,
+        sy: 195,
         sz: 50,
       });
     }
@@ -164,7 +164,7 @@ export function buildAttic(
   // Trimmers and headers around the stair opening.
   for (const x of [plan.stair.x0 - 25, plan.stair.x1 + 25]) {
     addPiece(b, {
-      name: "Laetalad 50x200",
+      name: "Laetalad 45x195",
       section: "50x200",
       color: C.joistC,
       layer: "korrus",
@@ -173,14 +173,14 @@ export function buildAttic(
       cx: x,
       cy: yMid,
       cz: (plan.stair.z0 - 40 + plan.stair.z1 + 40) / 2,
-      sx: 50,
-      sy: 200,
+      sx: 45,
+      sy: 195,
       sz: plan.stair.z1 - plan.stair.z0 + 80,
     });
   }
   for (const z of [plan.stair.z0, plan.stair.z1]) {
     addPiece(b, {
-      name: "Laetalad 50x200",
+      name: "Laetalad 45x195",
       section: "50x200",
       color: C.joistC,
       layer: "korrus",
@@ -190,7 +190,7 @@ export function buildAttic(
       cy: yMid,
       cz: z,
       sx: plan.stair.x1 - plan.stair.x0,
-      sy: 200,
+      sy: 195,
       sz: 50,
     });
   }
@@ -232,7 +232,7 @@ export function buildAttic(
       const parts = x > chase.x0 - 40 && x < chase.x1 + 40 ? [] : [[collarD, W - collarD] as [number, number]];
       for (const [z0, z1] of parts) {
         addPiece(b, {
-          name: "Penn 50x150",
+          name: "Penn 45x145",
           section: "50x150",
           color: C.rafter,
           layer: "korrus",
@@ -241,8 +241,8 @@ export function buildAttic(
           cx: x,
           cy: plan.yFloor + plan.collarH,
           cz: (z0 + z1) / 2,
-          sx: 50,
-          sy: 150,
+          sx: 45,
+          sy: 145,
           sz: z1 - z0,
         });
       }
@@ -285,7 +285,7 @@ export function buildAttic(
           cy: plan.yFloor + plan.collarH,
           cz: W / 2,
           sx: L - 400,
-          sy: 150,
+          sy: 145,
           sz: Math.max(200, tieLen - 80),
         },
       ],
@@ -296,7 +296,7 @@ export function buildAttic(
 
 function rim(x0: number, x1: number, z: number, y: number, note: string) {
   return {
-    name: "Ääretala 50x200",
+    name: "Ääretala 45x195",
     section: "50x200",
     color: C.joistC,
     layer: "korrus" as const,
@@ -309,7 +309,7 @@ function rim(x0: number, x1: number, z: number, y: number, note: string) {
     cy: y,
     cz: z,
     sx: 1,
-    sy: 200,
+    sy: 195,
     sz: 50,
   };
 }
@@ -319,7 +319,7 @@ function kneeWall(b: ModelBuilder, L: number, z: number, yFloor: number, height:
   const y0 = yFloor;
   const plate = (y: number, thick: number) => {
     addRun(b, {
-      name: "Pruss 50x100",
+      name: "Pruss 45x95",
       section: "50x100",
       color: C.studIn,
       layer: "korrus",
@@ -341,7 +341,7 @@ function kneeWall(b: ModelBuilder, L: number, z: number, yFloor: number, height:
   const { centers } = gridCenters(200, L - 200, 600);
   for (const x of centers) {
     addPiece(b, {
-      name: "Pruss 50x100",
+      name: "Pruss 45x95",
       section: "50x100",
       color: C.studIn,
       layer: "korrus",
@@ -350,7 +350,7 @@ function kneeWall(b: ModelBuilder, L: number, z: number, yFloor: number, height:
       cx: x,
       cy: y0 + height / 2,
       cz: z,
-      sx: 50,
+      sx: 45,
       sy: height - 100,
       sz: 100,
     });
@@ -374,7 +374,7 @@ function partition(
   const doorZ1 = doorZ0 + doorW;
   const doorH = Math.min(2000, Math.max(1600, heightAt(W / 2) - 160));
   addRun(b, {
-    name: "Pruss 50x100",
+    name: "Pruss 45x95",
     section: "50x100",
     color: C.studIn,
     layer: "korrus",
@@ -386,12 +386,12 @@ function partition(
     cx: x,
     cy: plan.yFloor + 25,
     cz: 0,
-    sx: 100,
+    sx: 95,
     sy: 50,
     sz: 1,
   });
   addRun(b, {
-    name: "Pruss 50x100",
+    name: "Pruss 45x95",
     section: "50x100",
     color: C.studIn,
     layer: "korrus",
@@ -403,7 +403,7 @@ function partition(
     cx: x,
     cy: plan.yFloor + 25,
     cz: 0,
-    sx: 100,
+    sx: 95,
     sy: 50,
     sz: 1,
   });
@@ -415,7 +415,7 @@ function partition(
     const h = heightAt(z);
     if (h < 400) continue;
     addPiece(b, {
-      name: "Pruss 50x100",
+      name: "Pruss 45x95",
       section: "50x100",
       color: C.studIn,
       layer: "korrus",
@@ -424,7 +424,7 @@ function partition(
       cx: x,
       cy: plan.yFloor + 50 + (h - 50) / 2,
       cz: z,
-      sx: 100,
+      sx: 95,
       sy: h - 50,
       sz: 50,
     });
@@ -432,7 +432,7 @@ function partition(
   const head = plan.yFloor + doorH;
   if (heightAt(W / 2) > doorH + 80) {
     addPiece(b, {
-      name: "Pruss 50x100",
+      name: "Pruss 45x95",
       section: "50x100",
       color: C.studIn,
       layer: "korrus",
@@ -441,7 +441,7 @@ function partition(
       cx: x,
       cy: head + 50,
       cz: (doorZ0 + doorZ1) / 2,
-      sx: 100,
+      sx: 95,
       sy: 100,
       sz: doorW + 50,
     });

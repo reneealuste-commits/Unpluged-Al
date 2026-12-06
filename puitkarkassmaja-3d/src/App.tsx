@@ -172,6 +172,7 @@ export function App() {
         busy={busy}
         onParam={(key, value) => setParams((current) => ({ ...current, [key]: value }))}
         onFloor={(floor) => setParams((current) => ({ ...current, floor }))}
+        onRoof={(roofCover) => setParams((current) => ({ ...current, roofCover }))}
         onWaste={setWaste}
         sun={sun}
         solar={solar}
@@ -226,6 +227,7 @@ export function App() {
         onOutlets={(value) => setParams((current) => ({ ...current, showOutlets: value }))}
         onLayout={(value) => setParams((current) => ({ ...current, showLayout: value }))}
         onExtraRoom={(value) => setParams((current) => ({ ...current, extraRoom: value, showLayout: value ? true : current.showLayout }))}
+        onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
         focusId={focusId}
         onFocus={(id) => {
           setFocusId(id);

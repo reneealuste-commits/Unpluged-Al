@@ -153,6 +153,10 @@ describe("generateHouse", () => {
     const plan = generateHouse({ ...DEFAULT_PARAMS, showLayout: true, extraRoom: true });
     expect(plan.members.some((member) => member.name === "Paigutus: Esik")).toBe(true);
     expect(plan.members.some((member) => member.name === "Kabineti vahesein")).toBe(true);
+    const metal = generateHouse({ ...DEFAULT_PARAMS, roofCover: "plekk", showSolar: true });
+    expect(metal.members.some((member) => member.name === "Katuseplekk")).toBe(true);
+    expect(metal.members.filter((member) => member.name === "Päikesepaneel").length).toBe(metal.solarCount);
+    expect(metal.solarCount).toBeGreaterThan(0);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

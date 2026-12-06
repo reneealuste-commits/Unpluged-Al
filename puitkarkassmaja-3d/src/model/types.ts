@@ -39,6 +39,7 @@ export type Kind =
   | "opening";
 
 export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
+export type RoofCover = "kivi" | "plekk" | "bituumen";
 
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
@@ -71,6 +72,10 @@ export interface Params {
   showLayout: boolean;
   /** Split the living room with one extra partition. */
   extraRoom: boolean;
+  /** Outer roof covering. The layers under it stay the same. */
+  roofCover: RoofCover;
+  /** Standard modules on the front slope, which faces south when the front faces south. */
+  showSolar: boolean;
 }
 
 export interface BoxPart {
@@ -193,6 +198,8 @@ export interface HouseModel {
   windows: WindowInfo[];
   daylight: DaylightRoom[];
   joints: JointFocus[];
+  /** How many 1134×1722 mm modules fit on the front slope, chimney avoided. */
+  solarCount: number;
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

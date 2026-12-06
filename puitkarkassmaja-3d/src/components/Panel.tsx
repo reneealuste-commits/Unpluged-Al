@@ -3,9 +3,10 @@ import { assumptionLines } from "../model/assumptions";
 import { whyLine } from "../model/explain";
 import { LIMITS } from "../model/constants";
 import { FLOOR_CHOICES } from "../model/floorFinish";
+import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import type { DaylightRoom, FloorType, HouseModel, Member, Params, WallId } from "../model/types";
+import type { DaylightRoom, FloorType, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -15,6 +16,7 @@ interface PanelProps {
   busy: boolean;
   onParam: (key: keyof Params, value: number) => void;
   onFloor: (floor: FloorType) => void;
+  onRoof: (cover: RoofCover) => void;
   onWaste: (value: number) => void;
   onSelect: (id: string) => void;
   onCsv: () => void;
@@ -36,6 +38,7 @@ interface PanelProps {
   onOutlets: (value: boolean) => void;
   onLayout: (value: boolean) => void;
   onExtraRoom: (value: boolean) => void;
+  onSolar: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -47,7 +50,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -120,6 +123,31 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>
             Näita paigutust
             <small>Värvilised ruumid esimese korruse põrandal.</small>
+          </span>
+        </label>
+        <h3>Katusekate</h3>
+        <div className="choices" role="radiogroup" aria-label="Katusekate">
+          {ROOF_CHOICES.map((choice) => (
+            <label key={choice.id} className={params.roofCover === choice.id ? "choice on" : "choice"}>
+              <input
+                type="radio"
+                name="roof"
+                value={choice.id}
+                checked={params.roofCover === choice.id}
+                onChange={() => onRoof(choice.id)}
+              />
+              <span>
+                {choice.label}
+                <small>{choice.hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className={params.showSolar ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showSolar} onChange={(event) => onSolar(event.target.checked)} />
+          <span>
+            Päikesepaneelid
+            <small>{model.solarCount} moodulit 1134×1722 mm mahub esikülje kaldpinnale.</small>
           </span>
         </label>
         <button type="button" className={params.extraRoom ? "choice on" : "choice"} onClick={() => onExtraRoom(!params.extraRoom)}>

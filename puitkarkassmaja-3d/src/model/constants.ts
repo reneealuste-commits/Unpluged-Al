@@ -1,4 +1,4 @@
-import type { FloorType, Params } from "./types";
+import type { FloorType, Params, RoofCover } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 9000,
@@ -18,6 +18,8 @@ export const DEFAULT_PARAMS: Params = {
   showOutlets: false,
   showLayout: false,
   extraRoom: false,
+  roofCover: "kivi",
+  showSolar: false,
 };
 
 export const LIMITS = {
@@ -33,6 +35,7 @@ export const LIMITS = {
 } as const;
 
 const FLOOR_TYPES: FloorType[] = ["laud", "parkett", "laminaat", "kork", "plaat"];
+const ROOF_COVERS: RoofCover[] = ["kivi", "plekk", "bituumen"];
 
 /** Longest single piece before an axis-aligned member is split. */
 export const STOCK_MM = 5400;
@@ -117,5 +120,7 @@ export function clampParams(p: Params): Params {
     showOutlets: Boolean(p.showOutlets),
     showLayout: Boolean(p.showLayout),
     extraRoom: Boolean(p.extraRoom),
+    roofCover: ROOF_COVERS.includes(p.roofCover) ? p.roofCover : "kivi",
+    showSolar: Boolean(p.showSolar),
   };
 }

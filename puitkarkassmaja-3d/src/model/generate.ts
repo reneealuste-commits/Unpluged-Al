@@ -87,7 +87,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
       height: Math.min(2100, Math.max(900, attic.collarH - 150)),
     });
   }
-  const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang);
+  const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang, p.roofCover, p.showSolar);
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
   const esikWin = walls.windows.find((win) => win.id === "w-esik");
@@ -163,6 +163,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     windows: walls.windows,
     daylight: walls.daylight,
     joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin),
+    solarCount: roof.solarCount,
   };
 }
 

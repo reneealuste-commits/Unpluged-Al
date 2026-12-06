@@ -1,5 +1,6 @@
 import { nf0, nf1, nf2, nf3, prettySection } from "../format";
 import { assumptionLines } from "../model/assumptions";
+import { whyLine } from "../model/explain";
 import { LIMITS } from "../model/constants";
 import { FLOOR_CHOICES } from "../model/floorFinish";
 import { withWaste, type QuantityReport } from "../model/quantities";
@@ -361,6 +362,7 @@ export function SelectionCard({
         </div>
       </dl>
       {member.note ? <p className="sel-note">{member.note}</p> : null}
+      {whyLine(member.name) ? <p className="sel-note">{whyLine(member.name)}</p> : null}
       <button type="button" className="btn tiny" onClick={onClear}>Tühista valik</button>
     </article>
   );

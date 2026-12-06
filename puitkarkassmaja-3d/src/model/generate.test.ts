@@ -94,6 +94,7 @@ describe("generateHouse", () => {
   it("builds a second floor with rooms and stays valid at roof extremes", () => {
     expect(model.members.some((member) => member.note === "Põlvsein, Esikülg")).toBe(true);
     expect(model.members.some((member) => member.name === "Penn 50x150")).toBe(true);
+    expect(model.members.some((member) => member.name === "Tuulepuu 22x100")).toBe(true);
     expect(model.members.some((member) => member.name === "Ääretala 50x200")).toBe(true);
     expect(model.members.some((member) => member.name === "Sildamine 50x200")).toBe(true);
     expect(model.members.some((member) => member.name === "Trepi põsk 50x200")).toBe(true);

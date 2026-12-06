@@ -206,6 +206,7 @@ button { cursor: pointer; }
   padding: 8px 10px;
 }
 .choice.on { border-color: var(--pine); background: #f3faf6; }
+button.choice { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .choice input { margin-top: 3px; accent-color: var(--pine); }
 .choice small { display: block; color: var(--muted); font-size: 0.78rem; }
 .fields { display: grid; gap: 10px; }

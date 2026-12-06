@@ -150,6 +150,9 @@ describe("generateHouse", () => {
     expect(bare.members.some((member) => member.name === "Soojustusmaterjalid")).toBe(false);
     const sockets = generateHouse({ ...DEFAULT_PARAMS, showOutlets: true });
     expect(sockets.members.filter((member) => member.name === "Pistikupesa").length).toBeGreaterThanOrEqual(6);
+    const plan = generateHouse({ ...DEFAULT_PARAMS, showLayout: true, extraRoom: true });
+    expect(plan.members.some((member) => member.name === "Paigutus: Esik")).toBe(true);
+    expect(plan.members.some((member) => member.name === "Kabineti vahesein")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

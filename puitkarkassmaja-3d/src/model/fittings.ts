@@ -146,3 +146,74 @@ export function buildOutlets(b: ModelBuilder, L: number, W: number, yFloor: numb
     });
   }
 }
+
+const ROOM_COLOR: Record<string, string> = {
+  Esik: "#f3e3a4",
+  Elutuba: "#cfe3c4",
+  Magamistuba: "#c9d7ee",
+  Vannituba: "#b7d8d4",
+  Tehnoruum: "#ddd6cc",
+  Kabinet: "#e4d4f0",
+};
+
+/** Flat colored patches on the ground floor, plus an optional study wall. */
+export function buildLayout(
+  b: ModelBuilder,
+  L: number,
+  W: number,
+  yFloor: number,
+  wallHeight: number,
+  hallEnd: number,
+  bath: { x0: number; x1: number },
+  extra: boolean,
+  patches: boolean,
+) {
+  const mid = W / 2;
+  const split = Math.min(L - 1800, hallEnd + 1800);
+  const livingEnd = extra && split > hallEnd + 900 ? split : L - 150;
+  const rooms: Array<[string, number, number, number, number]> = [
+    ["Esik", 180, hallEnd - 40, 160, mid - 40],
+    ["Elutuba", hallEnd + 40, livingEnd - 40, 160, mid - 40],
+    ["Magamistuba", 180, bath.x0 - 40, mid + 40, W - 160],
+    ["Vannituba", bath.x0 + 40, bath.x1 - 40, mid + 40, W - 160],
+    ["Tehnoruum", bath.x1 + 40, L - 180, mid + 40, W - 160],
+  ];
+  if (extra && livingEnd < L - 400) {
+    rooms.push(["Kabinet", livingEnd + 40, L - 180, 160, mid - 40]);
+  }
+  for (const [name, x0, x1, z0, z1] of rooms) {
+    if (!patches) break;
+    if (x1 - x0 < 200 || z1 - z0 < 200) continue;
+    addPiece(b, {
+      name: `Paigutus: ${name}`,
+      section: "põrand",
+      color: ROOM_COLOR[name] ?? "#e8e4dc",
+      layer: "porand",
+      pile: "porand-kile",
+      kind: "sheet",
+      note: "Ruumi paigutus põrandal. See on joonis, mitte kate.",
+      cx: (x0 + x1) / 2,
+      cy: yFloor + 6,
+      cz: (z0 + z1) / 2,
+      sx: x1 - x0,
+      sy: 8,
+      sz: z1 - z0,
+    });
+  }
+  if (extra && livingEnd < L - 400) {
+    addPiece(b, {
+      name: "Kabineti vahesein",
+      section: "45x95",
+      color: "#f0d2a4",
+      layer: "seinad",
+      pile: "seinad",
+      note: "Lisatud ruum elutoa otsas. Uks on avatud paigutus, mitte eraldi leng.",
+      cx: livingEnd,
+      cy: yFloor + Math.min(2200, wallHeight - 200) / 2,
+      cz: mid / 2,
+      sx: 95,
+      sy: Math.min(2200, wallHeight - 200),
+      sz: mid - 280,
+    });
+  }
+}

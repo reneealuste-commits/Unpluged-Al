@@ -67,6 +67,10 @@ export interface Params {
   showInsulation: boolean;
   /** One ordinary socket in each room. */
   showOutlets: boolean;
+  /** Colored floor patches that name the rooms. */
+  showLayout: boolean;
+  /** Split the living room with one extra partition. */
+  extraRoom: boolean;
 }
 
 export interface BoxPart {

@@ -34,6 +34,8 @@ interface PanelProps {
   onVent: (value: boolean) => void;
   onInsulation: (value: boolean) => void;
   onOutlets: (value: boolean) => void;
+  onLayout: (value: boolean) => void;
+  onExtraRoom: (value: boolean) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -45,7 +47,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -113,6 +115,19 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <small>Üks maandusega pesa igas toas, 300 mm põrandast.</small>
           </span>
         </label>
+        <label className={params.showLayout ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showLayout} onChange={(event) => onLayout(event.target.checked)} />
+          <span>
+            Näita paigutust
+            <small>Värvilised ruumid esimese korruse põrandal.</small>
+          </span>
+        </label>
+        <button type="button" className={params.extraRoom ? "choice on" : "choice"} onClick={() => onExtraRoom(!params.extraRoom)}>
+          <span>
+            {params.extraRoom ? "Eemalda kabinet" : "Lisa kabinet"}
+            <small>Üks vahesein elutoa otsas.</small>
+          </span>
+        </button>
         <label className={params.showJoints ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
           <span>

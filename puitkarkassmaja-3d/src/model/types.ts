@@ -1,3 +1,5 @@
+import type { FrameChoice, PermitInfo } from "./spacing";
+
 export type LayerId =
   | "vundament"
   | "porand"
@@ -220,6 +222,11 @@ export interface HouseModel {
   joints: JointFocus[];
   /** How many 1134×1722 mm modules fit on the front slope, chimney avoided. */
   solarCount: number;
+  /** False when the stair and the attic rooms do not fit. The roof stays. */
+  upperStorey: boolean;
+  upperNote: string;
+  permit: PermitInfo;
+  frame: FrameChoice;
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

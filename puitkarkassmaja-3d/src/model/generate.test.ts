@@ -33,8 +33,11 @@ const NAMES = [
   "Laud 25x100",
 ];
 
+const FULL = { ...DEFAULT_PARAMS, length: 9000, width: 7200, wallHeight: 2500, pitch: 42 };
+
 describe("generateHouse", () => {
   const model = generateHouse(DEFAULT_PARAMS);
+  const full = generateHouse(FULL);
 
   it("includes every labelled member from the diagram", () => {
     const have = new Set(model.members.map((m) => m.name));
@@ -92,20 +95,20 @@ describe("generateHouse", () => {
   });
 
   it("builds a second floor with rooms and stays valid at roof extremes", () => {
-    expect(model.members.some((member) => member.note === "Põlvsein, Esikülg")).toBe(true);
-    expect(model.members.some((member) => member.name === "Penn 45x145")).toBe(true);
-    expect(model.members.some((member) => member.name === "Tuulepuu 22x100")).toBe(true);
-    expect(model.members.some((member) => member.name === "Ääretala 45x195")).toBe(true);
-    expect(model.members.some((member) => member.name === "Sildamine 45x195")).toBe(true);
-    expect(model.members.some((member) => member.name === "Trepi põsk 45x195")).toBe(true);
-    const notes = new Set(model.members.filter((member) => member.kind === "opening").map((member) => member.note));
+    expect(full.members.some((member) => member.note === "Põlvsein, Esikülg")).toBe(true);
+    expect(full.members.some((member) => member.name === "Penn 45x145")).toBe(true);
+    expect(full.members.some((member) => member.name === "Tuulepuu 22x100")).toBe(true);
+    expect(full.members.some((member) => member.name === "Ääretala 45x195")).toBe(true);
+    expect(full.members.some((member) => member.name === "Sildamine 45x195")).toBe(true);
+    expect(full.members.some((member) => member.name === "Trepi põsk 45x195")).toBe(true);
+    const notes = new Set(full.members.filter((member) => member.kind === "opening").map((member) => member.note));
     expect(notes.has("Vannituba")).toBe(true);
     expect([...notes].filter((note) => note?.startsWith("Magamistuba")).length).toBeGreaterThanOrEqual(1);
     for (const pitch of [25, 52] as const) {
       for (const eaveOverhang of [200, 800] as const) {
-        const house = generateHouse({ ...DEFAULT_PARAMS, pitch, eaveOverhang, vergeOverhang: pitch === 25 ? 100 : 600, width: pitch === 25 ? 4200 : 12000 });
+        const house = generateHouse({ ...FULL, pitch, eaveOverhang, vergeOverhang: pitch === 25 ? 100 : 600, width: pitch === 25 ? 4200 : 12000 });
         expect(house.members.some((member) => member.name === "Katusesarikad 45x145")).toBe(true);
-        expect(house.stats.kneeHeightMm).toBeGreaterThan(200);
+        if (house.upperStorey) expect(house.stats.kneeHeightMm).toBeGreaterThan(200);
         for (const member of house.members) {
           expect(Number.isFinite(member.volumeM3)).toBe(true);
           for (const box of member.boxes) {
@@ -121,17 +124,19 @@ describe("generateHouse", () => {
   });
 
   it("fits a comfortable stair, a wet room and a window in every room", () => {
-    expect(model.stair.riseMm).toBeGreaterThanOrEqual(170);
-    expect(model.stair.riseMm).toBeLessThanOrEqual(190);
-    expect(model.stair.goingMm).toBeGreaterThanOrEqual(250);
-    expect(model.stair.twoRPlusG).toBeGreaterThanOrEqual(600);
-    expect(model.stair.twoRPlusG).toBeLessThanOrEqual(650);
-    expect(model.stair.headroomMm).toBeGreaterThanOrEqual(2000);
-    expect(model.stair.layout).toContain("L-kujuline");
-    expect(model.stair.warning).toBeUndefined();
-    expect(model.members.some((member) => member.name === "Käsipuu 45x70")).toBe(true);
+    expect(full.stair.riseMm).toBeGreaterThanOrEqual(170);
+    expect(full.stair.riseMm).toBeLessThanOrEqual(190);
+    expect(full.stair.goingMm).toBeGreaterThanOrEqual(250);
+    expect(full.stair.twoRPlusG).toBeGreaterThanOrEqual(600);
+    expect(full.stair.twoRPlusG).toBeLessThanOrEqual(650);
+    expect(full.stair.headroomMm).toBeGreaterThanOrEqual(2000);
+    expect(full.stair.layout).toContain("L-kujuline");
+    expect(full.stair.warning).toBeUndefined();
+    expect(full.upperStorey).toBe(true);
+    expect(full.members.some((member) => member.name === "Käsipuu 45x70")).toBe(true);
     expect(model.members.some((member) => member.name === "Hüdroisolatsioon" && member.layer === "margruum")).toBe(true);
-    expect(model.members.filter((member) => member.name === "Tihenduskrae").length).toBeGreaterThanOrEqual(8);
+    expect(full.members.filter((member) => member.name === "Tihenduskrae").length).toBeGreaterThanOrEqual(8);
+    expect(model.members.filter((member) => member.name === "Tihenduskrae").length).toBeGreaterThanOrEqual(4);
     expect(model.members.some((member) => member.name === "Märgruumi plaat")).toBe(true);
     expect(model.members.some((member) => member.name === "Krunt")).toBe(true);
     expect(model.members.some((member) => member.name === "Ankrupolt M12")).toBe(false);
@@ -186,16 +191,36 @@ describe("generateHouse", () => {
     expect(smart.members.some((member) => member.name === "Akukamber")).toBe(true);
     expect(smart.members.some((member) => member.name === "Õhukanal akule")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
-    const q = computeQuantities(model.members);
+    const q = computeQuantities(full.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);
     const rooms = ["Esik", "Elutuba", "Magamistuba", "Vannituba", "Tehnoruum"];
     for (const room of rooms) {
       expect(model.windows.some((window) => window.floor === "1" && window.room.startsWith(room))).toBe(true);
     }
-    expect(model.windows.some((window) => window.floor === "2" && window.room === "Magamistuba" && window.unit === "900×1100")).toBe(true);
+    expect(full.windows.some((window) => window.floor === "2" && window.room === "Magamistuba" && window.unit === "900×1100")).toBe(true);
     expect(model.windows.find((window) => window.room === "Vannituba")!.sillMm).toBeGreaterThan(1200);
     expect(model.members.some((member) => member.layer === "aknad" && member.note?.includes("ava"))).toBe(true);
-    expect(model.members.some((member) => member.name === "Sillus 45x220")).toBe(true);
+    expect(full.members.some((member) => member.name === "Sillus 45x220")).toBe(true);
+  });
+
+  it("starts as a permit-free single-storey house and sizes the frame", () => {
+    expect(model.params.length).toBe(5000);
+    expect(model.params.width).toBe(4000);
+    expect(model.permit.level).toBe("vaba");
+    expect(model.permit.footprintM2).toBeCloseTo(20, 5);
+    expect(model.stats.ridgeHeightMm).toBeLessThanOrEqual(5000);
+    expect(model.upperStorey).toBe(false);
+    expect(model.members.some((member) => member.name === "Trepi põsk 45x195")).toBe(false);
+    expect(model.windows.every((window) => window.floor === "1")).toBe(true);
+    expect(model.frame.studCc).toBe(600);
+    expect(model.frame.joistCc).toBe(600);
+    expect(model.frame.joistDepth).toBe(220);
+    const wide = generateHouse({ ...DEFAULT_PARAMS, width: 12000, floor: "plaat" });
+    expect(wide.frame.joistCc).toBe(400);
+    expect(wide.frame.joistDepth).toBe(245);
+    expect(wide.members.some((member) => member.name === "Põrandatalad 45x245")).toBe(true);
+    const notice = generateHouse({ ...DEFAULT_PARAMS, length: 8000, width: 5000, wallHeight: 2300, pitch: 25 });
+    expect(notice.permit.level === "teatis" || notice.permit.level === "luba").toBe(true);
   });
 
   it("moves a window and keeps the sun in range for Tallinn", () => {

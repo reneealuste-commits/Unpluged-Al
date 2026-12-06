@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { nf1, nf2 } from "./format";
 import { Panel, SelectionCard } from "./components/Panel";
 import { SceneView } from "./components/Scene";
 import { downloadCsv } from "./export/download";
@@ -122,6 +123,11 @@ export function App() {
             <div className="title-chip">
               <strong>Puitkarkassmaja</strong>
               <span>Üks sõrm pöörab, kaks sõrme suumib ja nihutab. Päike {hourLabel(sun.hour)}, {Math.round(solar.altitudeDeg)}°, fassaad {compassName(sun.facing)}.</span>
+            </div>
+            <div className={`permit ${model.permit.level}`} aria-label="Ehitusluba">
+              <strong>{model.permit.title}</strong>
+              <span>{nf1.format(model.permit.footprintM2)} m² · {nf2.format(model.permit.heightMm / 1000)} m</span>
+              <small>{model.permit.detail}</small>
             </div>
             <div className="hud-actions">
               <button type="button" className="btn" onClick={() => { setFocusId(null); setResetToken((n) => n + 1); }}>

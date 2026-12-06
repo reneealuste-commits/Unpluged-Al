@@ -8,7 +8,6 @@ import {
   C,
   CEIL_JOIST_H_MM,
   clampParams,
-  FLOOR_JOIST_H_MM,
   FLOOR_JOIST_T_MM,
   FOUNDATION_D_MM,
   FOUNDATION_OUT_MM,
@@ -30,6 +29,7 @@ import { designStair, buildStair } from "./stair";
 import { buildTerrace } from "./terrace";
 import type { DaylightRoom, HouseModel, Params, WallId, WindowInfo } from "./types";
 import { clampAlong, defaultWindows, wallSpan, windowInfoOf, type PlacedWindow } from "./windows";
+import { chooseFrame, permitOf } from "./spacing";
 import { buildWetRoom } from "./wetroom";
 import { buildWall, type OpeningIn as WallOpening } from "./walls";
 
@@ -37,16 +37,22 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const p = clampParams(raw);
   const L = p.length;
   const W = p.width;
-  const lv = makeLevels(p.wallHeight, groundFinishMm(p.floor));
+  const frame = chooseFrame(W, p.floor);
+  const lv = makeLevels(p.wallHeight, groundFinishMm(p.floor), frame.joistDepth);
   const pitchRad = (p.pitch * Math.PI) / 180;
   const mid = W / 2;
   const chase = chimneyChase(L, W, p.rafterCC, p.vergeOverhang);
   const yAttic = lv.yWallTop + atticFinishMm(p.floor);
   const stair = designStair(L, W, lv.yFl1, yAttic, lv.yWallTop, pitchRad);
-  const hallEnd = Math.min(L - 3600, stair.well.x1 + 480);
+  const hallIfStair = Math.min(L - 3600, stair.well.x1 + 480);
+  const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase, hallIfStair, stair.well);
+  const upper = upperStoreyFits(L, stair, attic);
+  const upperNote = upper
+    ? ""
+    : "Teist korrust, treppi ja ülemisi tube ei ole, sest trepp või katusealune tuba ei mahu sellesse pikkusesse ja laiusesse. Katus jääb alles ja toad on ühel korrusel.";
+  const hallEnd = upper ? hallIfStair : Math.min(L - 2200, Math.max(1400, Math.round(L * 0.36)));
   const erkerAt = edits?.find((win) => win.id === "w-erker")?.at;
   const bay = layoutBay(L, W, p.wallHeight, hallEnd + 300, erkerAt);
-  const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase, hallEnd, stair.well);
   const doorH = Math.min(2100, p.wallHeight - 180);
   const winH = Math.min(1100, p.wallHeight - 800);
   const shift = { x: -L / 2, y: -lv.yFound0, z: -W / 2 };
@@ -54,13 +60,18 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const warnings: string[] = [];
 
   addFoundations(b, L, W, mid, chase);
-  const joistStep = addFloor(b, p, L, W, mid, chase, lv);
-  const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic, edits ?? null, stair.well);
+  const joistStep = addFloor(b, p, L, W, mid, chase, lv, frame.joistName, frame.joistDepth);
+  const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic, edits ?? null, stair.well, upper);
   const studStep = walls.studStep;
   warnings.push(...walls.warnings);
-  addCeiling(b, p.joistCC, L, W, mid, lv, [stair.well, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
-  buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC);
-  buildStair(b, stair);
+  const ceilingHoles = upper
+    ? [stair.well, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]
+    : [{ x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }];
+  addCeiling(b, p.joistCC, L, W, mid, lv, ceilingHoles);
+  if (upper) {
+    buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC);
+    buildStair(b, stair);
+  }
   const slopeScale = p.slopeExaggerated ? 10 : 1;
   buildWetRoom(b, {
     name: "Alumine vannituba",
@@ -72,7 +83,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     height: Math.min(2200, p.wallHeight - 200),
     slopeScale,
   });
-  const upBath = attic.rooms.find((room) => room.note === "Vannituba");
+  const upBath = upper ? attic.rooms.find((room) => room.note === "Vannituba") : undefined;
   if (upBath) {
     let x0 = upBath.x0 + 40;
     let x1 = upBath.x1 - 40;
@@ -119,22 +130,18 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
 
   const members = p.showInsulation ? b.members : b.members.filter((member) => member.name !== "Soojustusmaterjalid");
   const joistLengths = members
-    .filter((m) => m.name === "Põrandatalad 45x220" && (m.lengthMm ?? 0) > 1500)
+    .filter((m) => m.name.startsWith("Põrandatalad") && (m.lengthMm ?? 0) > 1500)
     .map((m) => m.lengthMm ?? 0)
     .sort((a, c) => a - c);
-  const floorSpan = joistLengths.length ? joistLengths[Math.floor(joistLengths.length / 2)] : Math.round(mid - 180);
-  if (floorSpan > 4200) {
-    warnings.push(
-      `Põrandatala sille on ${floorSpan} mm. 45×220 talale on see pikk; päris majas kontrolli kandevõimet või tihenda sammu.`,
-    );
-  }
+  const floorSpan = joistLengths.length ? joistLengths[Math.floor(joistLengths.length / 2)] : frame.spanMm;
+  if (!upper) warnings.push(upperNote);
   if (roof.rafterLengthMm > 5400) {
     warnings.push(
       `Sarika pikkus on ${roof.rafterLengthMm} mm, üle 5400 mm laomõõdu. Mudelis on see üks tükk; ehitusel jätkatakse.`,
     );
   }
-  if (stair.warning) warnings.push(stair.warning);
-  if (stair.well.x1 > hallEnd + 40) {
+  if (upper && stair.warning) warnings.push(stair.warning);
+  if (upper && stair.well.x1 > hallEnd + 40) {
     warnings.push("Trepiava on esikust pikem, sest maja on trepi jaoks lühike. Tõus ja kõnd jäävad mugavusvahemikku.");
   }
 
@@ -156,8 +163,8 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
       studSpacingMm: Math.round(studStep),
       joistSpacingMm: Math.round(joistStep),
       rafterSpacingMm: Math.round(roof.rafterStep),
-      kneeHeightMm: Math.round(attic.kneeH),
-      collarHeightMm: Math.round(attic.collarH),
+      kneeHeightMm: upper ? Math.round(attic.kneeH) : 0,
+      collarHeightMm: upper ? Math.round(attic.collarH) : 0,
       memberCount: members.length,
       timberVolumeM3,
     },
@@ -172,14 +179,30 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
       warning: stair.warning,
     },
     windows: walls.windows,
-    daylight: walls.daylight,
+    daylight: upper ? walls.daylight : walls.daylight.filter((room) => room.floor === "1"),
     joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin, {
       x: (walls.bath.x0 + walls.bath.x1) / 2,
       z: (mid + W - 90) / 2,
       y: lv.yFl1,
     }),
     solarCount: roof.solarCount,
+    upperStorey: upper,
+    upperNote,
+    permit: permitOf(L, W, Math.round(roof.ridgeY - lv.yFound0)),
+    frame,
   };
+}
+
+function upperStoreyFits(
+  L: number,
+  stair: { warning?: string; headroomMm: number; well: { x1: number } },
+  attic: { collarH: number; kneeH: number },
+): boolean {
+  if (stair.warning) return false;
+  if (stair.headroomMm < 2000) return false;
+  if (stair.well.x1 > L - 2200) return false;
+  if (attic.collarH < 1700 || attic.kneeH < 700) return false;
+  return true;
 }
 
 function jointViews(
@@ -329,6 +352,8 @@ function addFloor(
   mid: number,
   chase: Chase,
   lv: ReturnType<typeof makeLevels>,
+  joistName: string,
+  joistH: number,
 ) {
   const cc = p.joistCC;
   const { centers, step } = gridCenters(STUD_D_MM + 40, L - STUD_D_MM - 40, cc);
@@ -343,8 +368,8 @@ function addFloor(
       for (const [a, c] of parts) {
         if (c - a < 80) continue;
         addPiece(b, {
-          name: "Põrandatalad 45x220",
-          section: "63x200",
+          name: joistName,
+          section: `45x${joistH}`,
           color: C.joistF,
           layer: "porand",
           pile: "porand",
@@ -352,7 +377,7 @@ function addFloor(
           cy: (lv.yJoist0 + lv.yJoist1) / 2,
           cz: (a + c) / 2,
           sx: FLOOR_JOIST_T_MM,
-          sy: FLOOR_JOIST_H_MM,
+          sy: joistH,
           sz: c - a,
         });
       }
@@ -394,7 +419,7 @@ function addFloor(
               cy: (lv.yJoist0 + lv.yJoist1) / 2,
               cz: (a + c) / 2,
               sx: x1 - x0,
-              sy: FLOOR_JOIST_H_MM - 6,
+              sy: joistH - 6,
               sz: c - a,
             },
           ],
@@ -443,6 +468,7 @@ function addWalls(
   yAttic: number,
   edits: PlacedWindow[] | null,
   stairWell: { x0: number; x1: number; z0: number; z1: number },
+  upper: boolean,
 ) {
   const common = {
     cc: p.studCC,
@@ -461,6 +487,7 @@ function addWalls(
   const byWall = new Map<string, PlacedWindow[]>();
   const placed: PlacedWindow[] = [];
   for (const win of edits ?? defaults) {
+    if (!upper && win.floor === 2) continue;
     if (win.role === "erker") {
       placed.push({ ...win, at: bay.x, width: bay.w, height: bay.height, sill: bay.sill, room: "Elutuba" });
       continue;

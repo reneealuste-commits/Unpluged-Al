@@ -15,6 +15,7 @@ const WHY: Array<[string, string]> = [
   ["Tuulepuu 22x100", "Tuulepuu on diagonaal sarikate all. Ta hoiab katuse tasapinna tuule käes paigal."],
   ["Laetalad 45x195", "Vahelae tala kannab teise korruse põrandat ja seob ühtlasi sarikate alumised otsad."],
   ["Põrandatalad 45x220", "Põrandatala kannab esimese korruse põranda. Otsad toetuvad alustalale ja keskmisele seinale."],
+  ["Põrandatalad 45x245", "Pikem sille vajab jämedamat tala. Otsad toetuvad alustalale ja keskmisele seinale."],
   ["Alustala 45x195", "Alustala jagab seina raskuse vundamendile. Tema ja betooni vahele käib niiskustõke."],
   ["Vundament", "Vundament viib maja raskuse maasse ja hoiab puidu maapinnast kõrgemal."],
   ["Sillus", "Sillus kannab seina raskuse üle akna või ukse. Mida laiem ava, seda kõrgem pruss."],

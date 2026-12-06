@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { atticFinishMm, groundFinishMm } from "../model/floorFinish";
 import { makeLevels } from "../model/levels";
+import { chooseFrame } from "../model/spacing";
 import type { HouseModel, WallId } from "../model/types";
 
 /**
@@ -62,7 +63,7 @@ function buildEnvelope(model: HouseModel): Shell[] {
   const p = model.params;
   const L = p.length;
   const W = p.width;
-  const lv = makeLevels(p.wallHeight, groundFinishMm(p.floor));
+  const lv = makeLevels(p.wallHeight, groundFinishMm(p.floor), chooseFrame(p.width, p.floor).joistDepth);
   const yAttic = lv.yWallTop + atticFinishMm(p.floor);
   const pitch = (p.pitch * Math.PI) / 180;
   const origin: [number, number, number] = [-L / 2000, -lv.yFound0 / 1000, -W / 2000];

@@ -206,6 +206,30 @@ button { cursor: pointer; }
   padding: 8px 10px;
 }
 .choice.on { border-color: var(--pine); background: #f3faf6; }
+.permit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  max-width: 280px;
+  font-size: 0.85rem;
+}
+.permit strong { font-size: 0.95rem; }
+.permit small { color: var(--muted); }
+.permit.vaba { border-color: var(--pine); background: #f3faf6; }
+.permit.teatis { border-color: #c4a15a; background: #fff8ea; }
+.permit.luba { border-color: #a35b4a; background: #fdf3f0; }
+.readout {
+  margin: 8px 0 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.readout small { display: block; color: var(--muted); font-size: 0.78rem; }
 button.choice { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .choice input { margin-top: 3px; accent-color: var(--pine); }
 .choice small { display: block; color: var(--muted); font-size: 0.78rem; }

@@ -1,10 +1,11 @@
+import { chooseFrame } from "./spacing";
 import type { BatteryPlace, FloorType, GroundLoop, Params, RoofCover } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
-  length: 9000,
-  width: 7200,
-  wallHeight: 2500,
-  pitch: 42,
+  length: 5000,
+  width: 4000,
+  wallHeight: 2300,
+  pitch: 40,
   eaveOverhang: 450,
   vergeOverhang: 300,
   studCC: 600,
@@ -33,14 +34,12 @@ export const DEFAULT_PARAMS: Params = {
 };
 
 export const LIMITS = {
-  length: [5400, 15000],
-  width: [4200, 12000],
+  length: [4800, 15000],
+  width: [4000, 12000],
   wallHeight: [2300, 3200],
   pitch: [25, 52],
   eaveOverhang: [200, 800],
   vergeOverhang: [100, 600],
-  studCC: [300, 1200],
-  joistCC: [300, 1200],
   rafterCC: [400, 1200],
 } as const;
 
@@ -114,16 +113,19 @@ export const C = {
 
 export function clampParams(p: Params): Params {
   const n = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(Number.isFinite(v) ? v : a)));
+  const width = n(p.width, LIMITS.width[0], LIMITS.width[1]);
+  const floor = FLOOR_TYPES.includes(p.floor) ? p.floor : "laud";
+  const frame = chooseFrame(width, floor);
   return {
     length: n(p.length, LIMITS.length[0], LIMITS.length[1]),
-    width: n(p.width, LIMITS.width[0], LIMITS.width[1]),
+    width,
     wallHeight: n(p.wallHeight, LIMITS.wallHeight[0], LIMITS.wallHeight[1]),
     pitch: n(p.pitch, LIMITS.pitch[0], LIMITS.pitch[1]),
     eaveOverhang: n(p.eaveOverhang, LIMITS.eaveOverhang[0], LIMITS.eaveOverhang[1]),
     vergeOverhang: n(p.vergeOverhang, LIMITS.vergeOverhang[0], LIMITS.vergeOverhang[1]),
-    floor: FLOOR_TYPES.includes(p.floor) ? p.floor : "laud",
-    studCC: n(p.studCC, LIMITS.studCC[0], LIMITS.studCC[1]),
-    joistCC: n(p.joistCC, LIMITS.joistCC[0], LIMITS.joistCC[1]),
+    floor,
+    studCC: frame.studCc,
+    joistCC: frame.joistCc,
     rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),
     showJoints: Boolean(p.showJoints),
     showBedroom: Boolean(p.showBedroom),

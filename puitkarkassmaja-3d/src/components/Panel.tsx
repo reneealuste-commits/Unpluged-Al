@@ -69,8 +69,8 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         <p className="eyebrow">Karkass ja kogused</p>
         <h1>Puitkarkassmaja</h1>
         <p>
-          Katusekorrusega puitkarkass. Puuduta detaili, et näha ristlõiget ja tükkide arvu. Lõikeloend tuleb samast
-          mudelist. Hinnakirja siin ei ole.
+          Puitkarkass. Vaikemaja mahub ehitusloata mõõtu. Suurema saad liuguritest. Puuduta detaili, et näha ristlõiget.
+          Hinnakirja siin ei ole.
         </p>
       </header>
 
@@ -80,9 +80,20 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <Slider label="Maja pikkus" unit="mm" value={params.length} min={LIMITS.length[0]} max={LIMITS.length[1]} step={100} onChange={(v) => onParam("length", v)} />
           <Slider label="Maja laius" unit="mm" value={params.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={100} onChange={(v) => onParam("width", v)} />
           <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
-          <Slider label="Postide samm" unit="mm" value={params.studCC} min={LIMITS.studCC[0]} max={LIMITS.studCC[1]} step={50} onChange={(v) => onParam("studCC", v)} />
-          <Slider label="Talade samm" unit="mm" value={params.joistCC} min={LIMITS.joistCC[0]} max={LIMITS.joistCC[1]} step={50} onChange={(v) => onParam("joistCC", v)} />
         </div>
+        <div className={`permit ${model.permit.level}`}>
+          <strong>{model.permit.title}</strong>
+          <span>{nf1.format(model.permit.footprintM2)} m² · harja kõrgus {nf2.format(model.permit.heightMm / 1000)} m</span>
+          <small>{model.permit.detail}</small>
+        </div>
+        <p className="readout">
+          <span>Postide samm <strong>{nf0.format(model.frame.studCc)} mm</strong></span>
+          <small>{model.frame.studReason}</small>
+        </p>
+        <p className="readout">
+          <span>Talade samm <strong>{nf0.format(model.frame.joistCc)} mm</strong> · {model.frame.joistName.replace("Põrandatalad ", "")}</span>
+          <small>{model.frame.joistReason}</small>
+        </p>
         <h3>Põrandatüüp</h3>
         <div className="choices" role="radiogroup" aria-label="Põrandatüüp">
           {FLOOR_CHOICES.map((choice) => (
@@ -284,13 +295,19 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <div><dt>Põrandast laeni</dt><dd>{nf0.format(model.stats.floorToCeilingMm)} mm</dd></div>
           <div><dt>Harja kõrgus</dt><dd>{nf0.format(model.stats.ridgeHeightMm)} mm</dd></div>
           <div><dt>Sarika pikkus</dt><dd>{nf0.format(model.stats.rafterLengthMm)} mm</dd></div>
-          <div><dt>Põlvsein</dt><dd>{nf0.format(model.stats.kneeHeightMm)} mm</dd></div>
-          <div><dt>Trepi tõus</dt><dd>{nf0.format(model.stair.riseMm)} mm</dd></div>
-          <div><dt>Trepi kõnd</dt><dd>{nf0.format(model.stair.goingMm)} mm</dd></div>
-          <div><dt>2R+G</dt><dd>{nf0.format(model.stair.twoRPlusG)} mm</dd></div>
-          <div><dt>Trepi kalle</dt><dd>{nf1.format(model.stair.pitchDeg)}°</dd></div>
-          <div><dt>Vaba kõrgus</dt><dd>{nf0.format(model.stair.headroomMm)} mm</dd></div>
-          <div><dt>Astmeid</dt><dd>{model.stair.steps} · {model.stair.layout}</dd></div>
+          {model.upperStorey ? <div><dt>Põlvsein</dt><dd>{nf0.format(model.stats.kneeHeightMm)} mm</dd></div> : null}
+          {model.upperStorey ? (
+            <>
+              <div><dt>Trepi tõus</dt><dd>{nf0.format(model.stair.riseMm)} mm</dd></div>
+              <div><dt>Trepi kõnd</dt><dd>{nf0.format(model.stair.goingMm)} mm</dd></div>
+              <div><dt>2R+G</dt><dd>{nf0.format(model.stair.twoRPlusG)} mm</dd></div>
+              <div><dt>Trepi kalle</dt><dd>{nf1.format(model.stair.pitchDeg)}°</dd></div>
+              <div><dt>Vaba kõrgus</dt><dd>{nf0.format(model.stair.headroomMm)} mm</dd></div>
+              <div><dt>Astmeid</dt><dd>{model.stair.steps} · {model.stair.layout}</dd></div>
+            </>
+          ) : (
+            <div><dt>Teine korrus</dt><dd>ei mahu</dd></div>
+          )}
           <div><dt>Põrandatala</dt><dd>{nf0.format(model.stats.floorSpanMm)} mm</dd></div>
           <div><dt>Ühtlustatud postisamm</dt><dd>{nf0.format(model.stats.studSpacingMm)} mm</dd></div>
           <div><dt>Tükke mudelis</dt><dd>{nf0.format(model.stats.memberCount)}</dd></div>

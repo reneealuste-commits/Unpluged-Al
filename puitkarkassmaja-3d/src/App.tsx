@@ -12,6 +12,7 @@ const DEFAULT_LAYERS: Record<LayerId, boolean> = {
   porand: true,
   seinad: true,
   lagi: true,
+  korrus: true,
   katus: true,
   terrass: true,
   kiled: false,
@@ -114,6 +115,7 @@ export function App() {
         waste={wasteSafe}
         busy={busy}
         onParam={(key, value) => setParams((current) => ({ ...current, [key]: value }))}
+        onFloor={(floor) => setParams((current) => ({ ...current, floor }))}
         onWaste={setWaste}
         onSelect={(id) => {
           setSelectedId(id);

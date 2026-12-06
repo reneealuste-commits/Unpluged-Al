@@ -1,3 +1,10 @@
+export interface Hole {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
 export interface Chase {
   cx: number;
   cz: number;

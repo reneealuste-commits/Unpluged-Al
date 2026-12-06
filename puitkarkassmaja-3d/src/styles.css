@@ -137,6 +137,19 @@ button { cursor: pointer; }
 .block h3 { margin-top: 18px; font-size: 0.95rem; }
 .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
+.choices { display: grid; gap: 6px; }
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.choice.on { border-color: var(--pine); background: #f3faf6; }
+.choice input { margin-top: 3px; accent-color: var(--pine); }
+.choice small { display: block; color: var(--muted); font-size: 0.78rem; }
 .fields { display: grid; gap: 10px; }
 .field { display: grid; gap: 4px; }
 .field-label { display: flex; justify-content: space-between; gap: 12px; font-size: 0.92rem; }

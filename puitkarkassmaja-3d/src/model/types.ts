@@ -3,6 +3,7 @@ export type LayerId =
   | "porand"
   | "seinad"
   | "lagi"
+  | "korrus"
   | "katus"
   | "terrass"
   | "kiled";
@@ -17,6 +18,8 @@ export type Pile =
   | "seinad-klaas"
   | "lagi"
   | "lagi-kile"
+  | "korrus"
+  | "korrus-kile"
   | "katus"
   | "katus-kile"
   | "terrass";
@@ -31,6 +34,8 @@ export type Kind =
   | "masonry"
   | "opening";
 
+export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
+
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
   length: number;
@@ -40,9 +45,14 @@ export interface Params {
   wallHeight: number;
   /** Katuse kalle, kraadi. */
   pitch: number;
+  /** Räästa horisontaalne üleulatus, mm. */
+  eaveOverhang: number;
+  /** Viilu horisontaalne üleulatus, mm. */
+  vergeOverhang: number;
   studCC: number;
   joistCC: number;
   rafterCC: number;
+  floor: FloorType;
 }
 
 export interface BoxPart {
@@ -90,6 +100,8 @@ export interface HouseStats {
   studSpacingMm: number;
   joistSpacingMm: number;
   rafterSpacingMm: number;
+  kneeHeightMm: number;
+  collarHeightMm: number;
   memberCount: number;
   timberVolumeM3: number;
 }
@@ -108,6 +120,7 @@ export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [
   { id: "porand", label: "Põrand", short: "Põrand" },
   { id: "seinad", label: "Seinad", short: "Seinad" },
   { id: "lagi", label: "Lagi", short: "Lagi" },
+  { id: "korrus", label: "Teine korrus", short: "2. korrus" },
   { id: "katus", label: "Katus", short: "Katus" },
   { id: "terrass", label: "Terrass", short: "Terrass" },
   { id: "kiled", label: "Plaadid ja kiled", short: "Plaadid" },
@@ -120,10 +133,12 @@ export const PILE_OFFSET: Record<Pile, [number, number, number]> = {
   seinad: [0, 1.2, 0],
   "seinad-kile": [0, 1.7, 0],
   "seinad-klaas": [0, 1.2, 0],
-  lagi: [0, 2.05, 0],
-  "lagi-kile": [0, 2.4, 0],
-  katus: [0, 2.95, 0],
-  "katus-kile": [0, 3.5, 0],
+  lagi: [0, 1.85, 0],
+  "lagi-kile": [0, 2.15, 0],
+  korrus: [0, 2.7, 0],
+  "korrus-kile": [0, 3.05, 0],
+  katus: [0, 3.7, 0],
+  "katus-kile": [0, 4.25, 0],
   terrass: [-0.85, 0.55, -0.35],
 };
 
@@ -136,6 +151,8 @@ export const PILE_OPACITY: Record<Pile, number> = {
   "seinad-klaas": 0.34,
   lagi: 0.5,
   "lagi-kile": 0.18,
+  korrus: 0.55,
+  "korrus-kile": 0.2,
   katus: 0.52,
   "katus-kile": 0.22,
   terrass: 0.58,

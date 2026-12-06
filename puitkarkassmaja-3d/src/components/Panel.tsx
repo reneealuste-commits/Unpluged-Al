@@ -1,8 +1,9 @@
 import { nf0, nf1, nf2, nf3, prettySection } from "../format";
 import { assumptionLines } from "../model/assumptions";
 import { LIMITS } from "../model/constants";
+import { FLOOR_CHOICES } from "../model/floorFinish";
 import { withWaste, type QuantityReport } from "../model/quantities";
-import type { HouseModel, Member, Params } from "../model/types";
+import type { FloorType, HouseModel, Member, Params } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -11,13 +12,14 @@ interface PanelProps {
   waste: number;
   busy: boolean;
   onParam: (key: keyof Params, value: number) => void;
+  onFloor: (floor: FloorType) => void;
   onWaste: (value: number) => void;
   onSelect: (id: string) => void;
   onCsv: () => void;
   onPdf: () => void;
 }
 
-export function Panel({ model, report, params, waste, busy, onParam, onWaste, onSelect, onCsv, onPdf }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -25,8 +27,8 @@ export function Panel({ model, report, params, waste, busy, onParam, onWaste, on
         <p className="eyebrow">Karkass ja kogused</p>
         <h1>Puitkarkassmaja</h1>
         <p>
-          Ühekorruseline viilkatusega sõrestik. Puuduta detaili, et näha ristlõiget ja tükkide arvu. Lõikeloend tuleb
-          samast mudelist. Hinnakirja siin ei ole.
+          Katusekorrusega puitkarkass. Puuduta detaili, et näha ristlõiget ja tükkide arvu. Lõikeloend tuleb samast
+          mudelist. Hinnakirja siin ei ole.
         </p>
       </header>
 
@@ -36,15 +38,40 @@ export function Panel({ model, report, params, waste, busy, onParam, onWaste, on
           <Slider label="Maja pikkus" unit="mm" value={params.length} min={LIMITS.length[0]} max={LIMITS.length[1]} step={100} onChange={(v) => onParam("length", v)} />
           <Slider label="Maja laius" unit="mm" value={params.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={100} onChange={(v) => onParam("width", v)} />
           <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
-          <Slider label="Katuse kalle" unit="°" value={params.pitch} min={LIMITS.pitch[0]} max={LIMITS.pitch[1]} step={1} onChange={(v) => onParam("pitch", v)} />
           <Slider label="Postide samm" unit="mm" value={params.studCC} min={LIMITS.studCC[0]} max={LIMITS.studCC[1]} step={50} onChange={(v) => onParam("studCC", v)} />
           <Slider label="Talade samm" unit="mm" value={params.joistCC} min={LIMITS.joistCC[0]} max={LIMITS.joistCC[1]} step={50} onChange={(v) => onParam("joistCC", v)} />
+        </div>
+        <h3>Põrandatüüp</h3>
+        <div className="choices" role="radiogroup" aria-label="Põrandatüüp">
+          {FLOOR_CHOICES.map((choice) => (
+            <label key={choice.id} className={params.floor === choice.id ? "choice on" : "choice"}>
+              <input
+                type="radio"
+                name="floor"
+                value={choice.id}
+                checked={params.floor === choice.id}
+                onChange={() => onFloor(choice.id)}
+              />
+              <span>
+                {choice.label}
+                <small>{choice.hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        <h3>Katus</h3>
+        <p className="fine">Kalle muudab ainult harja kõrgust ja sarika pikkust. Räästas ja viil on eraldi, roovid jäävad räästa suhtes paigale.</p>
+        <div className="fields">
+          <Slider label="Katuse kalle" unit="°" value={params.pitch} min={LIMITS.pitch[0]} max={LIMITS.pitch[1]} step={1} onChange={(v) => onParam("pitch", v)} />
+          <Slider label="Räästa üleulatus" unit="mm" value={params.eaveOverhang} min={LIMITS.eaveOverhang[0]} max={LIMITS.eaveOverhang[1]} step={50} onChange={(v) => onParam("eaveOverhang", v)} />
+          <Slider label="Viilu üleulatus" unit="mm" value={params.vergeOverhang} min={LIMITS.vergeOverhang[0]} max={LIMITS.vergeOverhang[1]} step={50} onChange={(v) => onParam("vergeOverhang", v)} />
           <Slider label="Sarikate samm" unit="mm" value={params.rafterCC} min={LIMITS.rafterCC[0]} max={LIMITS.rafterCC[1]} step={50} onChange={(v) => onParam("rafterCC", v)} />
         </div>
         <dl className="stats">
           <div><dt>Põrandast laeni</dt><dd>{nf0.format(model.stats.floorToCeilingMm)} mm</dd></div>
           <div><dt>Harja kõrgus</dt><dd>{nf0.format(model.stats.ridgeHeightMm)} mm</dd></div>
           <div><dt>Sarika pikkus</dt><dd>{nf0.format(model.stats.rafterLengthMm)} mm</dd></div>
+          <div><dt>Põlvsein</dt><dd>{nf0.format(model.stats.kneeHeightMm)} mm</dd></div>
           <div><dt>Põrandatala</dt><dd>{nf0.format(model.stats.floorSpanMm)} mm</dd></div>
           <div><dt>Ühtlustatud postisamm</dt><dd>{nf0.format(model.stats.studSpacingMm)} mm</dd></div>
           <div><dt>Tükke mudelis</dt><dd>{nf0.format(model.stats.memberCount)}</dd></div>

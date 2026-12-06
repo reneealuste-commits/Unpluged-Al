@@ -1,10 +1,10 @@
 import type { ModelBuilder } from "./builder";
 import { createModel } from "./builder";
+import { planAttic, buildAttic } from "./attic";
 import { buildBay } from "./bay";
 import {
   ALUSTALA_H_MM,
   ALUSTALA_W_MM,
-  BOARD_W_MM,
   C,
   CEIL_JOIST_H_MM,
   clampParams,
@@ -17,11 +17,12 @@ import {
   STUD_D_MM,
   STUD_T_MM,
 } from "./constants";
-import { cutSpan, gridCenters, overlaps } from "./geom";
+import { groundFinishMm, addFloorFinish } from "./floorFinish";
+import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
 import { makeLevels } from "./levels";
 import { addPiece, addRun } from "./pieces";
 import { buildRoof } from "./roof";
-import type { BaySpec, Chase } from "./shared";
+import type { BaySpec, Chase, Hole } from "./shared";
 import { buildTerrace } from "./terrace";
 import type { HouseModel, Params } from "./types";
 import { buildWall, type OpeningIn as WallOpening } from "./walls";
@@ -30,11 +31,12 @@ export function generateHouse(raw: Params): HouseModel {
   const p = clampParams(raw);
   const L = p.length;
   const W = p.width;
-  const lv = makeLevels(p.wallHeight);
+  const lv = makeLevels(p.wallHeight, groundFinishMm(p.floor));
   const pitchRad = (p.pitch * Math.PI) / 180;
   const mid = W / 2;
-  const chase = chimneyChase(L, W, p.rafterCC);
+  const chase = chimneyChase(L, W, p.rafterCC, p.vergeOverhang);
   const bay = layoutBay(L, W, p.wallHeight);
+  const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase);
   const doorH = Math.min(2100, p.wallHeight - 180);
   const winH = Math.min(1100, p.wallHeight - 800);
   const shift = { x: -L / 2, y: -lv.yFound0, z: -W / 2 };
@@ -42,10 +44,11 @@ export function generateHouse(raw: Params): HouseModel {
   const warnings: string[] = [];
 
   addFoundations(b, L, W, mid, chase);
-  const joistStep = addFloor(b, p.joistCC, L, W, mid, chase, lv);
+  const joistStep = addFloor(b, p, L, W, mid, chase, lv);
   const studStep = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad);
-  addCeiling(b, p.joistCC, L, W, mid, chase, lv);
-  const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0);
+  addCeiling(b, p.joistCC, L, W, mid, lv, [attic.stair, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
+  buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC, lv.yFl1);
+  const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang);
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
 
@@ -84,14 +87,15 @@ export function generateHouse(raw: Params): HouseModel {
       studSpacingMm: Math.round(studStep),
       joistSpacingMm: Math.round(joistStep),
       rafterSpacingMm: Math.round(roof.rafterStep),
+      kneeHeightMm: Math.round(attic.kneeH),
+      collarHeightMm: Math.round(attic.collarH),
       memberCount: members.length,
       timberVolumeM3,
     },
   };
 }
 
-function chimneyChase(L: number, W: number, rafterCC: number): Chase {
-  const verge = 300;
+function chimneyChase(L: number, W: number, rafterCC: number, verge: number): Chase {
   const { centers } = gridCenters(-verge + 25, L + verge - 25, rafterCC);
   const desired = L * 0.64;
   let best = 0;
@@ -197,13 +201,14 @@ function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chas
 
 function addFloor(
   b: ModelBuilder,
-  cc: number,
+  p: Params,
   L: number,
   W: number,
   mid: number,
   chase: Chase,
   lv: ReturnType<typeof makeLevels>,
 ) {
+  const cc = p.joistCC;
   const { centers, step } = gridCenters(STUD_D_MM + 40, L - STUD_D_MM - 40, cc);
   const spans: Array<[number, number]> = [
     [90, mid - 2],
@@ -228,23 +233,20 @@ function addFloor(
           sy: FLOOR_JOIST_H_MM,
           sz: c - a,
         });
-        addPiece(b, {
-          name: "Latt 25x50",
-          section: "25x50",
-          color: C.batten,
-          layer: "porand",
-          pile: "porand",
-          note: "Põranda tasanduslatt",
-          cx: x,
-          cy: (lv.yBatt0 + lv.yBatt1) / 2,
-          cz: (a + c) / 2,
-          sx: 50,
-          sy: 25,
-          sz: c - a,
-        });
       }
     }
   }
+
+  addFloorFinish(b, {
+    type: p.floor,
+    region: { x0: 0, x1: L, z0: 0, z1: W },
+    holes: [{ x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }],
+    yBase: lv.yJoist1,
+    layer: "porand",
+    pile: "porand",
+    joistXs: centers,
+    joistSpans: spans,
+  });
 
   for (let i = 0; i < centers.length - 1; i++) {
     const x0 = centers[i] + FLOOR_JOIST_T_MM / 2;
@@ -277,33 +279,6 @@ function addFloor(
         });
       }
     }
-  }
-
-  let z = 0;
-  while (z < W - 2) {
-    const bw = Math.min(BOARD_W_MM, W - z);
-    if (bw < 22) break;
-    const hole = overlaps(z, z + bw, chase.z0, chase.z1);
-    const xParts = hole ? cutSpan(0, L, chase.x0, chase.x1) : [[0, L] as [number, number]];
-    for (const [x0, x1] of xParts) {
-      addRun(b, {
-        name: "Põrandalaud 28x95",
-        section: bw >= 90 ? "28x95" : `28x${Math.round(bw)}`,
-        color: C.board,
-        layer: "porand",
-        pile: "porand",
-        axis: "x",
-        from: x0,
-        to: x1,
-        cx: 0,
-        cy: (lv.yFl0 + lv.yFl1) / 2,
-        cz: z + bw / 2,
-        sx: 1,
-        sy: 28,
-        sz: bw,
-      });
-    }
-    z += bw;
   }
 
   const underZ = gridCenters(360, W - 360, 600).centers;
@@ -495,8 +470,8 @@ function addCeiling(
   L: number,
   W: number,
   mid: number,
-  chase: Chase,
   lv: ReturnType<typeof makeLevels>,
+  holes: Hole[],
 ) {
   const { centers } = gridCenters(STUD_D_MM + 30, L - STUD_D_MM - 30, cc);
   const spans: Array<[number, number]> = [
@@ -505,18 +480,27 @@ function addCeiling(
   ];
   const y0 = lv.yCeil0;
   const y1 = lv.yCeil1;
+  const cutAt = (x: number, z0: number, z1: number) => {
+    let parts: Array<[number, number]> = [[z0, z1]];
+    for (const hole of holes) {
+      if (x > hole.x0 - 36 && x < hole.x1 + 36) {
+        parts = parts.flatMap(([a, c]) => cutSpan(a, c, hole.z0 - 20, hole.z1 + 20));
+      }
+    }
+    return parts;
+  };
   for (const x of centers) {
-    const hit = x > chase.x0 - 36 && x < chase.x1 + 36;
     for (const [z0, z1] of spans) {
-      const parts = hit ? cutSpan(z0, z1, chase.z0 - 20, chase.z1 + 20) : [[z0, z1] as [number, number]];
+      const parts = cutAt(x, z0, z1);
       for (const [a, c] of parts) {
         if (c - a < 80) continue;
         addPiece(b, {
           name: "Laetalad 50x200",
           section: "50x200",
           color: C.joistC,
-          layer: "lagi",
-          pile: "lagi",
+          layer: "korrus",
+          pile: "korrus",
+          note: "Vahelagi",
           cx: x,
           cy: (y0 + y1) / 2,
           cz: (a + c) / 2,
@@ -532,8 +516,10 @@ function addCeiling(
     const x1 = centers[i + 1] - 25;
     if (x1 - x0 < 30) continue;
     for (const [z0, z1] of spans) {
-      const hit = overlaps(x0, x1, chase.x0, chase.x1);
-      const parts = hit ? cutSpan(z0, z1, chase.z0, chase.z1) : [[z0, z1] as [number, number]];
+      let parts: Array<[number, number]> = [[z0, z1]];
+      for (const hole of holes) {
+        if (overlaps(x0, x1, hole.x0, hole.x1)) parts = parts.flatMap(([a, c]) => cutSpan(a, c, hole.z0, hole.z1));
+      }
       for (const [a, c] of parts) {
         if (c - a < 40) continue;
         b.add({
@@ -541,7 +527,7 @@ function addCeiling(
           section: "200 mm",
           color: C.insul,
           layer: "kiled",
-          pile: "lagi-kile",
+          pile: "korrus-kile",
           kind: "insulation",
           areaM2: ((x1 - x0) * (c - a)) / 1e6,
           boxes: [
@@ -560,10 +546,12 @@ function addCeiling(
   }
 
   for (const [z0, z1] of spans) {
-    const hole = true;
-    const xParts = hole ? cutSpan(STUD_D_MM, L - STUD_D_MM, chase.x0, chase.x1) : [[STUD_D_MM, L - STUD_D_MM] as [number, number]];
-    for (const [x0, x1] of xParts) {
-      const area = ((x1 - x0) * (z1 - z0)) / 1e6;
+    const rects = subtractRects(
+      { x: STUD_D_MM, y: z0, w: L - STUD_D_MM * 2, h: z1 - z0 },
+      holes.map((hole) => ({ x: hole.x0, y: hole.z0, w: hole.x1 - hole.x0, h: hole.z1 - hole.z0 })),
+    );
+    for (const rect of rects) {
+      const area = (rect.w * rect.h) / 1e6;
       b.add({
         name: "Aurutõkkepaber",
         section: "kile",
@@ -574,7 +562,7 @@ function addCeiling(
         areaM2: area,
         volumeM3: 0,
         note: "Lagi",
-        boxes: [{ cx: (x0 + x1) / 2, cy: y0 - 4, cz: (z0 + z1) / 2, sx: x1 - x0, sy: 6, sz: z1 - z0 }],
+        boxes: [{ cx: rect.x + rect.w / 2, cy: y0 - 4, cz: rect.y + rect.h / 2, sx: rect.w, sy: 6, sz: rect.h }],
       });
       b.add({
         name: "Sisevoodrilaud",
@@ -586,7 +574,7 @@ function addCeiling(
         areaM2: area,
         volumeM3: 0,
         note: "Lagi",
-        boxes: [{ cx: (x0 + x1) / 2, cy: y0 - 16, cz: (z0 + z1) / 2, sx: x1 - x0, sy: 15, sz: z1 - z0 }],
+        boxes: [{ cx: rect.x + rect.w / 2, cy: y0 - 16, cz: rect.y + rect.h / 2, sx: rect.w, sy: 15, sz: rect.h }],
       });
     }
   }

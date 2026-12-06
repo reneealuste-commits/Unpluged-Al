@@ -1,6 +1,6 @@
 # Puitkarkassmaja 3D
 
-Interactive 3D model of a one-storey Estonian timber-frame house (puitkarkassmaja) and a material calculator. The whole interface is in Estonian. There are no prices.
+Interactive 3D model of an Estonian timber-frame house (puitkarkassmaja) with a habitable attic floor and a material calculator. The whole interface is in Estonian. There are no prices.
 
 The page is a static Vite build, meant to be embedded on [kaksarboristi.ee](https://kaksarboristi.ee) as its own menu page inside an iframe. It does not set `X-Frame-Options` and does not try to leave the frame. `vercel.json` sends `Content-Security-Policy: frame-ancestors *`.
 
@@ -63,7 +63,8 @@ Give the iframe a height. The page fills its frame (`height: 100%` on the docume
 - Tapping a piece makes that piece solid and opens a card: Estonian name, cross-section, length in millimetres, and how many identical pieces the model contains. Tapping empty space clears the selection.
 - Layer chips: vundament ja alustala, põrand, seinad, lagi, katus, terrass, plaadid ja kiled. Plaadid ja kiled start off so the frame stays readable.
 - Plahvatusvaade lifts the layers apart.
-- Sliders rebuild the house: maja pikkus, laius, seina kõrgus (stud length), katuse kalle, and the three centre spacings.
+- Sliders rebuild the house: maja pikkus, laius, seina kõrgus (stud length), post and joist spacing, and a separate Katus group (kalle 25–52°, räästas, viilu üleulatus, sarikate samm).
+- Põrandatüüp switches the floor buildup: laudpõrand talastikul, parkett, ujuv laminaat, kork, or tile on a screed. The same finish is used on the ground floor and on the attic subfloor. Terrace decking stays pressure-treated boards.
 - The cut list groups timber by name and cross-section, with piece counts, lengths, running metres and cubic metres. Sheets and membranes are square metres. Insulation is square metres and cubic metres. Roofing is square metres. A waste percentage defaults to 10% and is applied to the totals.
 - CSV uses semicolons and a decimal comma so Excel in Estonian opens it. PDF is generated in the browser (jsPDF, with a subset of DejaVu Sans so õ ä ö ü print correctly).
 
@@ -79,11 +80,12 @@ The in-app **Eeldused** panel states these in Estonian and updates the numbers w
 - A longitudinal interior wall, Pruss 50×100, carries the floor and the ceiling at mid-span. Joists do not span the full width. Default joist length is about 2.9 m.
 - Alustala 100×200 lies flat: 200 mm across the wall and 100 mm tall, outer face flush with the studs. Floor joists sit on it. A foundation strip, 300 mm wide and 500 mm deep, sits under the perimeter and under the centre wall, 40 mm proud of the frame.
 - Pruss 50×50 is a single row of noggings at mid-height of each stud bay.
-- Floor: joists 63×200, a 25×50 batten along each joist, floor boards 28×95 across the joists, and 25×100 boards under the joists at about 600 mm. Boards and other straight members longer than 5400 mm are split into stock pieces. Sloped rafters are left in one piece even if they exceed that.
+- The default floor is boards on 25×50 battens over joists 63×200, with 25×100 boards under the joists. Other floor types replace that finish with OSB, a membrane and the chosen covering. Straight members longer than 5400 mm are split. Sloped rafters stay in one piece.
 - Insulation fills the cavities: 150 mm in exterior walls, 200 mm between floor joists, 200 mm between ceiling joists. The attic between the rafters is cold and is not insulated.
 - Wall, outside to inside: cladding 21 mm, 25 mm vent gap, 25 mm wind board, studs and insulation, vapour barrier, 25×50 lining battens at 600 mm, 15 mm interior lining. The interior wall is left unlined. Ceiling lining and vapour barrier are fixed to the underside of the ceiling joists.
 - Gable triangles continue the 50×150 studs up to the rafter line, with a wind membrane and cladding on the triangle.
-- Roof pitch default 42°. Rafters 50×150, eaves overhang 450 mm, verge 300 mm. An assumed ridge board, Harjapruss 50×200, is not labelled on the source drawing. Above the rafters: wind membrane, underlay, 25×50 counter-battens, 50×50 tile battens at 340 mm, and a roofing sheet. Tiles are one surface, not individual tiles.
+- Roof pitch defaults to 42° and can be set from 25° to 52°. Eaves and verge overhangs are separate sliders (defaults 450 mm and 300 mm). Tile battens keep a 340 mm gauge measured from the eave, so changing the pitch does not slide the whole roof lattice. An assumed ridge board, Harjapruss 50×200, is not labelled on the source drawing.
+- The attic is a second floor: joists Laetalad 50×200 with rim joists Ääretala 50×200 and blocking Sildamine 50×200, a 22 mm subfloor, the selected floor finish, knee walls, collar ties Penn 50×150, and stud partitions for a hall with a stair, two bedrooms (three when the house is at least 10.8 m long) and a bathroom. The stair opening is trimmed with extra joists. Knee-wall height follows the pitch and stays low enough to leave a room between the eaves.
 - The chimney is brick, 480×380 mm, on the ridge between two rafters. It is named Korsten. It interrupts the centre wall, the joists and the ridge board.
 - The bay (erker) projects from the front wall, with three panes on the long face and one pane on each return, its own short joists and a small lean-to roof using the same rafter section.
 - The terrace is at the left gable corner. Posts and beams are Pruss 100×100. Deck joists and boards are the pressure-treated sections from the drawing. The pergola rafters are open: no membrane and no tiles. Because the floor is above grade, five rises of steps are added in front of the terrace, built from the same treated boards and joists.

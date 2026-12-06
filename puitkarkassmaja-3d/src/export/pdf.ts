@@ -34,7 +34,7 @@ export async function downloadPdf(model: HouseModel, report: QuantityReport, was
   doc.text("Puitkarkassmaja lõikeloend", 14, 16);
   doc.setFontSize(10);
   doc.text(
-    `Pikkus ${nf0.format(p.length)} mm · laius ${nf0.format(p.width)} mm · seina kõrgus ${nf0.format(p.wallHeight)} mm · kalle ${p.pitch}° · kadu ${wastePct}%`,
+    `Pikkus ${nf0.format(p.length)} mm · laius ${nf0.format(p.width)} mm · sein ${nf0.format(p.wallHeight)} mm · kalle ${p.pitch}° · räästas ${nf0.format(p.eaveOverhang)} mm · põrand ${p.floor} · kadu ${wastePct}%`,
     14,
     23,
   );

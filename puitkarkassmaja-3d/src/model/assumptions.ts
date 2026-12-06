@@ -1,4 +1,5 @@
-import { BATTEN_CC_MM, EAVE_MM, STOCK_MM, VERGE_MM } from "./constants";
+import { BATTEN_CC_MM, STOCK_MM } from "./constants";
+import { floorAssumption } from "./floorFinish";
 import type { HouseModel } from "./types";
 
 /** Estonian assumption list. Numbers follow the current parameters. */
@@ -13,11 +14,14 @@ export function assumptionLines(model: HouseModel): string[] {
     `Akna- ja ukseavas on täispostid, lengipostid, kolmekordne sillus Pruss 50×150 (150 mm kõrge) ning vajadusel kääbuspostid. Aknal on ka aluspuu.`,
     `Keskel on pikisuunaline kandesein Pruss 50×100. Põranda- ja laetalad toetuvad välisseinale ja sellele seinale. Tüüpiline põrandatala on umbes ${s.floorSpanMm} mm pikk; puhas sille on sellest lühem, sest otsad toetuvad alustalale.`,
     `Põrandatalad 63×200 on sammuga ${p.joistCC} mm (ühtlustatud ${s.joistSpacingMm} mm). Need istuvad alustala peal. Alustala 100×200 on paigaldatud 200 mm laiusena risti seina ja 100 mm kõrgusena.`,
-    `Põranda latid 25×50 jooksevad piki talasid tasandusliistuna. Põrandalaud 28×95 on risti taladega. Laud 25×100 on talade all, sammuga umbes 600 mm.`,
-    `Soojustus täidab välisseina posti vahe (150 mm), põrandatala vahe (200 mm) ja laetala vahe (200 mm). Pööning sarikate vahel on külm, sinna soojustust ei ole.`,
+    floorAssumption(p.floor),
+    `Talade all on laud 25×100 sammuga umbes 600 mm, sõltumata põrandakattest. Terrassi laudis jääb immutatud laudadeks.`,
+    `Soojustus täidab välisseina posti vahe (150 mm), põrandatala vahe (200 mm) ja vahelae tala vahe (200 mm). Katusekalde ja penni vahele on lisatud lihtsustatud soojustuskiht.`,
     `Sein väljast sissepoole: välisvoodrilaud 21 mm, tuulutusvahe 25 mm, tuuletõkkeplaat 25 mm, post ja soojustus, aurutõkkepaber, kinnituslatt 25×50 sammuga 600 mm, sisevoodrilaud 15 mm. Vaheseinal eraldi voodrit ei ole.`,
-    `Laes on aurutõke ja sisevooder otse talade all. Viilukolmnurgas jätkuvad postid Pruss 50×150 sarika alla; viilul on tuuletõke ja välisvooder.`,
-    `Katuse kalle on ${p.pitch}°. Sarikad 50×150 on sammuga ${p.rafterCC} mm (ühtlustatud ${s.rafterSpacingMm} mm), räästas ${EAVE_MM} mm ja viilu üleulatuvus ${VERGE_MM} mm. Sarika pikkus on umbes ${s.rafterLengthMm} mm.`,
+    `Esimese korruse laes on aurutõke ja sisevooder otse vahelae talade all. Viilukolmnurgas jätkuvad postid Pruss 50×150 sarika alla.`,
+    `Teine korrus on katusekorrus. Vahelagi on Laetalad 50×200, ääretalad 50×200 ja sildamine talade vahel. Sellel on aluspõrand 22 mm ja sama põrandakate mis allkorrusel. Trepiava on vahetatud ääretaladega.`,
+    `Katusekorrusel on esik trepiga, ${p.length >= 10800 ? "kolm magamistuba" : "kaks magamistuba"} ja vannituba. Vaheseinad on Pruss 50×100, ukseavad harja all, kus kõrgust jagub. Põlvseinad on räästa all, kõrgus selles mudelis umbes ${s.kneeHeightMm} mm. Penn 50×150 on umbes ${s.collarHeightMm} mm kõrgusel valmis põrandast.`,
+    `Katuse kalle on ${p.pitch}° (vahemik 25–52°). Sarikad 50×150 on sammuga ${p.rafterCC} mm (ühtlustatud ${s.rafterSpacingMm} mm). Räästas on ${p.eaveOverhang} mm ja viilu üleulatus ${p.vergeOverhang} mm; need ei muuda kallet. Roovitis algab räästast 340 mm sammuga, nii et kalde liigutamine ei nihuta kõiki roove korraga. Sarika pikkus on umbes ${s.rafterLengthMm} mm.`,
     `Harjal on eeldatud harjapruss 50×200, mida joonisel eraldi ei nimetatud. Sarikad lõpevad selle külge.`,
     `Katuse kihid sarikast väljapoole: tuuletõke, aluskate, tuulutuslatt 25×50, roovlatt 50×50 sammuga ${BATTEN_CC_MM} mm, katusekate. Kivid on mudelis ühtlane kiht, mitte üksikud kivid.`,
     `Korsten on tellis 480×380 mm ja paikneb harjal kahe sarika vahel. Ta lõikab keskmisest seinast, taladest ja harjapruusist läbi.`,

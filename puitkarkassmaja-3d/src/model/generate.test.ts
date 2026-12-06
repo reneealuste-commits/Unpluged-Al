@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "./constants";
 import { generateHouse } from "./generate";
+import type { FloorType } from "./types";
 import { computeQuantities, withWaste } from "./quantities";
 
 const NAMES = [
@@ -69,6 +70,51 @@ describe("generateHouse", () => {
     expect(q.openings.some((o) => o.note.includes("3 ruutu"))).toBe(true);
     expect(q.openings.some((o) => o.note.includes("Välisuks"))).toBe(true);
     expect(withWaste(10, 10)).toBeCloseTo(11, 6);
+  });
+
+  it("changes the floor buildup with the selector", () => {
+    const expectName = (floor: FloorType, name: string) => {
+      const house = generateHouse({ ...DEFAULT_PARAMS, floor });
+      expect(house.members.some((member) => member.name === name)).toBe(true);
+    };
+    expectName("parkett", "Parkett");
+    expectName("parkett", "Aluspõrand");
+    expectName("laminaat", "Laminaat");
+    expectName("laminaat", "Niiskustõke");
+    expectName("kork", "Korkpõrand");
+    expectName("plaat", "Tasandusvalu");
+    expectName("plaat", "Põrandaplaat");
+    const boarded = generateHouse(DEFAULT_PARAMS).members.filter((member) => member.name === "Põrandalaud 28x95").length;
+    const parquet = generateHouse({ ...DEFAULT_PARAMS, floor: "parkett" }).members.filter((member) => member.name === "Põrandalaud 28x95").length;
+    expect(parquet).toBeLessThan(boarded);
+  });
+
+  it("builds a second floor with rooms and stays valid at roof extremes", () => {
+    expect(model.members.some((member) => member.note === "Põlvsein, Esikülg")).toBe(true);
+    expect(model.members.some((member) => member.name === "Penn 50x150")).toBe(true);
+    expect(model.members.some((member) => member.name === "Ääretala 50x200")).toBe(true);
+    expect(model.members.some((member) => member.name === "Sildamine 50x200")).toBe(true);
+    expect(model.members.some((member) => member.name === "Trepi põsk 50x200")).toBe(true);
+    const notes = new Set(model.members.filter((member) => member.kind === "opening").map((member) => member.note));
+    expect(notes.has("Vannituba")).toBe(true);
+    expect([...notes].filter((note) => note?.startsWith("Magamistuba")).length).toBeGreaterThanOrEqual(1);
+    for (const pitch of [25, 52] as const) {
+      for (const eaveOverhang of [200, 800] as const) {
+        const house = generateHouse({ ...DEFAULT_PARAMS, pitch, eaveOverhang, vergeOverhang: pitch === 25 ? 100 : 600, width: pitch === 25 ? 4200 : 12000 });
+        expect(house.members.some((member) => member.name === "Katusesarikad 50x150")).toBe(true);
+        expect(house.stats.kneeHeightMm).toBeGreaterThan(200);
+        for (const member of house.members) {
+          expect(Number.isFinite(member.volumeM3)).toBe(true);
+          for (const box of member.boxes) {
+            for (const size of box.size) {
+              expect(size).toBeGreaterThan(0);
+              expect(size).toBeLessThan(40);
+            }
+            for (const n of box.position) expect(Number.isFinite(n)).toBe(true);
+          }
+        }
+      }
+    }
   });
 
   it("rebuilds when the length changes", () => {

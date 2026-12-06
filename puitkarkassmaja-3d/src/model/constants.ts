@@ -1,24 +1,31 @@
-import type { Params } from "./types";
+import type { FloorType, Params } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 9000,
   width: 6000,
   wallHeight: 2500,
   pitch: 42,
+  eaveOverhang: 450,
+  vergeOverhang: 300,
   studCC: 600,
   joistCC: 600,
   rafterCC: 900,
+  floor: "laud",
 };
 
 export const LIMITS = {
   length: [5400, 15000],
   width: [4200, 12000],
   wallHeight: [2300, 3200],
-  pitch: [22, 55],
+  pitch: [25, 52],
+  eaveOverhang: [200, 800],
+  vergeOverhang: [100, 600],
   studCC: [300, 1200],
   joistCC: [300, 1200],
   rafterCC: [400, 1200],
 } as const;
+
+const FLOOR_TYPES: FloorType[] = ["laud", "parkett", "laminaat", "kork", "plaat"];
 
 /** Longest single piece before an axis-aligned member is split. */
 export const STOCK_MM = 5400;
@@ -67,6 +74,12 @@ export const C = {
   windMem: "#6e8c99",
   underlay: "#3c4b5a",
   tile: "#9d4036",
+  floorTile: "#c9bfb4",
+  osb: "#dcc7a4",
+  parquet: "#c4894a",
+  laminate: "#e7d7b8",
+  cork: "#c4a06a",
+  screed: "#c5c8c6",
   insul: "#ffe08a",
   glass: "#c5eaf2",
   frame: "#f6f3ed",
@@ -84,6 +97,9 @@ export function clampParams(p: Params): Params {
     width: n(p.width, LIMITS.width[0], LIMITS.width[1]),
     wallHeight: n(p.wallHeight, LIMITS.wallHeight[0], LIMITS.wallHeight[1]),
     pitch: n(p.pitch, LIMITS.pitch[0], LIMITS.pitch[1]),
+    eaveOverhang: n(p.eaveOverhang, LIMITS.eaveOverhang[0], LIMITS.eaveOverhang[1]),
+    vergeOverhang: n(p.vergeOverhang, LIMITS.vergeOverhang[0], LIMITS.vergeOverhang[1]),
+    floor: FLOOR_TYPES.includes(p.floor) ? p.floor : "laud",
     studCC: n(p.studCC, LIMITS.studCC[0], LIMITS.studCC[1]),
     joistCC: n(p.joistCC, LIMITS.joistCC[0], LIMITS.joistCC[1]),
     rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),

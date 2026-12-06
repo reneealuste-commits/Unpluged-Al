@@ -1,11 +1,5 @@
 import type { ModelBuilder } from "./builder";
-import {
-  BATTEN_CC_MM,
-  C,
-  EAVE_MM,
-  RAFTER_D_MM,
-  VERGE_MM,
-} from "./constants";
+import { BATTEN_CC_MM, C, RAFTER_D_MM } from "./constants";
 import { cutSpan, gridCenters } from "./geom";
 import { addPiece, addRun } from "./pieces";
 import type { Chase } from "./shared";
@@ -70,6 +64,14 @@ export interface RoofResult {
   rafterStep: number;
 }
 
+export function rafterXs(L: number, verge: number, rafterCC: number, chase: Chase): { xs: number[]; step: number } {
+  const { centers, step } = gridCenters(-verge + 25, L + verge - 25, rafterCC);
+  return {
+    xs: centers.filter((x) => Math.abs(x - chase.cx) > chase.sx / 2 + 40),
+    step,
+  };
+}
+
 export function buildRoof(
   b: ModelBuilder,
   L: number,
@@ -79,18 +81,18 @@ export function buildRoof(
   rafterCC: number,
   chase: Chase,
   yBottom: number,
+  eave: number,
+  verge: number,
 ): RoofResult {
   const ridgeGap = 25;
-  const front = makeSlope("front", W, wallTop, pitchRad, EAVE_MM, ridgeGap);
-  const back = makeSlope("back", W, wallTop, pitchRad, EAVE_MM, ridgeGap);
+  const front = makeSlope("front", W, wallTop, pitchRad, eave, ridgeGap);
+  const back = makeSlope("back", W, wallTop, pitchRad, eave, ridgeGap);
   const ridgeY = wallTop + Math.tan(pitchRad) * (W / 2);
-  const x0 = -VERGE_MM + 25;
-  const x1 = L + VERGE_MM - 25;
-  const { centers, step } = gridCenters(x0, x1, rafterCC);
-  const rafterXs = centers.filter((x) => Math.abs(x - chase.cx) > chase.sx / 2 + 40);
+  const rafters = rafterXs(L, verge, rafterCC, chase);
+  const step = rafters.step;
 
   for (const sl of [front, back]) {
-    for (const x of rafterXs) {
+    for (const x of rafters.xs) {
       const p = point(sl, sl.length / 2, RAFTER_D_MM / 2, x);
       addPiece(b, {
         name: "Katusesarikad 50x150",
@@ -123,13 +125,13 @@ export function buildRoof(
         rot: [sl.rotX, 0, 0],
       });
     }
-    addCover(b, sl, L, "Tuuletõke", "kile", C.windMem, "membrane", 8, RAFTER_D_MM + 2, "katus-kile");
-    addCover(b, sl, L, "Aluskate", "kile", C.underlay, "membrane", 8, RAFTER_D_MM + 18, "katus-kile");
-    addBattens(b, sl, L, chase);
-    addCover(b, sl, L, "Katusekate", "kivi", C.tile, "roofing", 22, RAFTER_D_MM + 108, "katus-kile", (chase.sx * chase.sz) / 2e6);
+    addCover(b, sl, L, verge, "Tuuletõke", "kile", C.windMem, "membrane", 8, RAFTER_D_MM + 2, "katus-kile");
+    addCover(b, sl, L, verge, "Aluskate", "kile", C.underlay, "membrane", 8, RAFTER_D_MM + 18, "katus-kile");
+    addBattens(b, sl, L, verge, chase);
+    addCover(b, sl, L, verge, "Katusekate", "kivi", C.tile, "roofing", 22, RAFTER_D_MM + 108, "katus-kile", (chase.sx * chase.sz) / 2e6);
   }
 
-  const xRuns = cutSpan(-VERGE_MM, L + VERGE_MM, chase.x0 - 10, chase.x1 + 10);
+  const xRuns = cutSpan(-verge, L + verge, chase.x0 - 10, chase.x1 + 10);
   for (const [s, e] of xRuns) {
     addRun(b, {
       name: "Harjapruss 50x200",
@@ -173,6 +175,7 @@ function addCover(
   b: ModelBuilder,
   sl: Slope,
   L: number,
+  verge: number,
   name: string,
   section: string,
   color: string,
@@ -182,7 +185,7 @@ function addCover(
   pile: "katus-kile",
   deductM2 = 0,
 ) {
-  const width = L + VERGE_MM * 2;
+  const width = L + verge * 2;
   const p = point(sl, sl.length / 2, dist, L / 2);
   const area = Math.max(0, (width * sl.length) / 1e6 - deductM2);
   b.add({
@@ -208,15 +211,13 @@ function addCover(
   });
 }
 
-function addBattens(b: ModelBuilder, sl: Slope, L: number, chase: Chase) {
+function addBattens(b: ModelBuilder, sl: Slope, L: number, verge: number, chase: Chase) {
+  // Fixed gauge from the eave, so dragging the pitch does not slide every batten.
   const margin = 140;
-  const n = Math.max(1, Math.floor((sl.length - margin * 2) / BATTEN_CC_MM));
-  const step = (sl.length - margin * 2) / n;
-  for (let i = 0; i <= n; i++) {
-    const t = margin + i * step;
+  for (let t = margin; t < sl.length - 80; t += BATTEN_CC_MM) {
     const p = point(sl, t, RAFTER_D_MM + 52, 0);
     const hits = p.z > chase.z0 - 30 && p.z < chase.z1 + 30;
-    const spans = hits ? cutSpan(-VERGE_MM, L + VERGE_MM, chase.x0 - 20, chase.x1 + 20) : [[-VERGE_MM, L + VERGE_MM] as [number, number]];
+    const spans = hits ? cutSpan(-verge, L + verge, chase.x0 - 20, chase.x1 + 20) : [[-verge, L + verge] as [number, number]];
     for (const [s, e] of spans) {
       addRun(b, {
         name: "Roovlatt 50x50",

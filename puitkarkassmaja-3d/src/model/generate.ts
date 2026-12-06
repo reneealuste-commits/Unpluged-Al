@@ -60,6 +60,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   addCeiling(b, p.joistCC, L, W, mid, lv, [stair.well, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
   buildAttic(b, L, W, pitchRad, attic, p.floor, chase, p.joistCC, p.vergeOverhang, p.rafterCC);
   buildStair(b, stair);
+  const slopeScale = p.slopeExaggerated ? 10 : 1;
   buildWetRoom(b, {
     name: "Alumine vannituba",
     x0: walls.bath.x0 + 40,
@@ -68,6 +69,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     z1: W - 180,
     yFloor: lv.yFl1,
     height: Math.min(2200, p.wallHeight - 200),
+    slopeScale,
   });
   const upBath = attic.rooms.find((room) => room.note === "Vannituba");
   if (upBath) {
@@ -85,6 +87,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
       z1: W - attic.kneeD - 80,
       yFloor: attic.yFloor,
       height: Math.min(2100, Math.max(900, attic.collarH - 150)),
+      slopeScale,
     });
   }
   const roof = buildRoof(b, L, W, lv.yWallTop, pitchRad, p.rafterCC, chase, lv.yFound0, p.eaveOverhang, p.vergeOverhang, p.roofCover, p.showSolar);
@@ -163,7 +166,11 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     },
     windows: walls.windows,
     daylight: walls.daylight,
-    joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin),
+    joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin, {
+      x: (walls.bath.x0 + walls.bath.x1) / 2,
+      z: (mid + W - 90) / 2,
+      y: lv.yFl1,
+    }),
     solarCount: roof.solarCount,
   };
 }
@@ -176,6 +183,7 @@ function jointViews(
   chimneyZ: number,
   shift: { x: number; y: number; z: number },
   esik: { at: number; widthMm: number; sillMm: number } | undefined,
+  bath: { x: number; z: number; y: number },
 ): import("./types").JointFocus[] {
   const p = (x: number, y: number, z: number): [number, number, number] => [
     (x + shift.x) / 1000,
@@ -190,12 +198,14 @@ function jointViews(
   const flash = p(chimneyX, yWallTop + 500, chimneyZ);
   const vapour = p(1400, yFloor + 1400, 180);
   const win = p((esik?.at ?? 700) + (esik?.widthMm ?? 1000) / 2, yFloor + (esik?.sillMm ?? 900), 40);
+  const wet = p(bath.x, bath.y + 60, bath.z);
   return [
     { id: "sill", label: "Alustala vundamendil", text: "Niiskustõke betooni ja puidu vahel, ankrupolt läbi alustala.", target: sill, eye: look(sill, 0.85, 0.45, 0.7), keep: ["Alustala", "Vundament", "Ankrupolt", "Niiskustõke"] },
     { id: "rafter", label: "Sarikas ülemise vöö küljes", text: "Naelutusnurk ja puidukruvid seovad sarika ülemise vööga.", target: rafter, eye: look(rafter, 0.7, 0.35, -0.85), keep: ["Katusesarikad", "Naelutusnurk", "Puidukruvi", "Pruss 45x145"] },
     { id: "flash", label: "Korstnaplekk", text: "Plekk pöördub korstna külge üles ja juhib vee aluskattele.", target: flash, eye: look(flash, 1.1, 0.45, 0.8), keep: ["Korsten", "Korstnaplekk", "Katusesarikad"] },
     { id: "vapour", label: "Aurutõkke ülekate", text: "Kaks kileriba kattuvad ja teip sulgeb jätku soojal poolel.", target: vapour, eye: look(vapour, 0.2, 0.15, 0.9), keep: ["Aurutõkkepaber", "Aurutõkke teip"] },
     { id: "sillwin", label: "Akna piirdelaud", text: "Lengi ja seina vahe on tihendatud. Kuivas ruumis akrüül.", target: win, eye: look(win, 0.15, 0.25, -0.9), keep: ["Uksed, Aknad", "Sillus", "Aknatihend"] },
+    { id: "wetfloor", label: "Märja põranda kalle", text: "Ukse pool on kõrgem, trapp on madalam. Venitatud joonisel on kalle kümme korda järsem. Päris kalle on 1:100 ja dušis 1:50.", target: wet, eye: look(wet, 1.7, 0.7, 0.15), keep: ["Kaldevalu", "Krunt", "Hüdroisolatsioon", "Plaadiliim", "Märgruumi", "Vuugitäide", "Künnis", "Aluspõrand", "Põrandatrapp", "Tugevduslint", "Tihenduskrae", "Silikoon"] },
   ];
 }
 

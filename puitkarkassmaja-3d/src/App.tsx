@@ -229,6 +229,13 @@ export function App() {
         onExtraRoom={(value) => setParams((current) => ({ ...current, extraRoom: value, showLayout: value ? true : current.showLayout }))}
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
+        onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
+        onWetClose={() => {
+          setParams((current) => ({ ...current, slopeExaggerated: true }));
+          setLayers((current) => ({ ...current, margruum: true }));
+          setFocusId("wetfloor");
+          setExploded(false);
+        }}
         focusId={focusId}
         onFocus={(id) => {
           setFocusId(id);

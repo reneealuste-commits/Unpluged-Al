@@ -21,6 +21,7 @@ export const DEFAULT_PARAMS: Params = {
   roofCover: "kivi",
   showSolar: false,
   showStove: false,
+  slopeExaggerated: false,
 };
 
 export const LIMITS = {
@@ -124,5 +125,6 @@ export function clampParams(p: Params): Params {
     roofCover: ROOF_COVERS.includes(p.roofCover) ? p.roofCover : "kivi",
     showSolar: Boolean(p.showSolar),
     showStove: Boolean(p.showStove),
+    slopeExaggerated: Boolean(p.slopeExaggerated),
   };
 }

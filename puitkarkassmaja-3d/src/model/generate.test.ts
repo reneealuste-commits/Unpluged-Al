@@ -160,6 +160,10 @@ describe("generateHouse", () => {
     const stove = generateHouse({ ...DEFAULT_PARAMS, showStove: true });
     expect(stove.members.some((member) => member.name === "Ahju keha")).toBe(true);
     expect(stove.members.filter((member) => member.name === "Elektriradiaator").length).toBe(1);
+    const heightOf = (house: ReturnType<typeof generateHouse>) =>
+      Math.max(...house.members.filter((member) => member.name === "Kaldevalu").map((member) => Math.max(...member.boxes.map((box) => box.size[1]))));
+    expect(heightOf(generateHouse({ ...DEFAULT_PARAMS, slopeExaggerated: true }))).toBeGreaterThan(heightOf(model) * 4);
+    expect(model.joints.some((joint) => joint.id === "wetfloor")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

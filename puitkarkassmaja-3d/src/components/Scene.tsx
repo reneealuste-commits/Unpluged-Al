@@ -426,6 +426,9 @@ function World({
       <hemisphereLight args={[night ? "#9eb0c4" : "#f4f1ea", night ? "#1c2430" : "#b7a48a", night ? 0.12 : 0.16]} />
       <ambientLight intensity={night ? 0.035 : 0.045} />
       <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.hypot(model.params.length, model.params.width) / 2000 + 2.4} />
+      {focus?.id === "wetfloor" ? (
+        <pointLight position={yawPoint(focus.eye, facingDeg)} intensity={3.2} distance={7} decay={2} color="#fff4e4" />
+      ) : null}
       <Grid
         position={[0, -0.01, 0]}
         args={[1, 1]}
@@ -455,7 +458,7 @@ function World({
         panSpeed={0.7}
         minPolarAngle={0.12}
         maxPolarAngle={Math.PI / 2.04}
-        minDistance={3.2}
+        minDistance={focus?.id === "wetfloor" ? 0.6 : 3.2}
         maxDistance={48}
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}

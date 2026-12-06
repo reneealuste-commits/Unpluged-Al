@@ -10,6 +10,8 @@ export interface WetBox {
   z1: number;
   yFloor: number;
   height: number;
+  /** 1 keeps the real fall. Above 1 stretches the drawing so the slope can be seen. */
+  slopeScale?: number;
 }
 
 /** Layered wet-room build-up inside an already framed timber room. */
@@ -49,8 +51,9 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
   const depth = z1 - z0;
   const shower = Math.min(900, Math.max(400, depth * 0.4));
   const general = Math.max(200, depth - shower);
-  const dropGeneral = general / 100;
-  const dropShower = shower / 50;
+  const scale = Math.max(1, room.slopeScale ?? 1);
+  const dropGeneral = (general / 100) * scale;
+  const dropShower = (shower / 50) * scale;
   const low = 18;
   const high = low + dropGeneral + dropShower;
   const bands: Array<{ z0: number; z1: number; t: number; shower: boolean }> = [];
@@ -67,17 +70,20 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
   let yTop = yFloor + 22;
   for (const band of bands) {
     const t = Math.max(12, band.t);
+    const realT = t / scale;
     const area = ((x1 - x0) * (band.z1 - band.z0)) / 1e6;
-    const slopeNote = band.shower ? "dušiala kalle 1:50" : "põranda kalle 1:100";
+    const slopeNote = band.shower
+      ? `dušiala kalle 1:50${scale > 1 ? `, joonis ${scale} korda järsem` : ""}`
+      : `põranda kalle 1:100${scale > 1 ? `, joonis ${scale} korda järsem` : ""}`;
     b.add({
       name: "Kaldevalu",
-      section: `${Math.round(t)} mm`,
-      color: C.screed,
+      section: scale > 1 ? `${Math.round(realT)} mm` : `${Math.round(t)} mm`,
+      color: band.shower && scale > 1 ? "#b7c4c2" : C.screed,
       layer: "margruum",
       pile: "margruum",
       kind: "sheet",
       areaM2: area,
-      volumeM3: (area * t) / 1000,
+      volumeM3: (area * realT) / 1000,
       note: `${note}, ${slopeNote}, trapi poole`,
       boxes: [{ cx: (x0 + x1) / 2, cy: yFloor + 22 + t / 2, cz: (band.z0 + band.z1) / 2, sx: x1 - x0 - 20, sy: t, sz: band.z1 - band.z0 }],
     });
@@ -101,7 +107,11 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
     finish("Hüdroisolatsioon", "kile", "#3d6f8f", "membrane", 3, 5, "põrand, esimene kiht, järgib kallet");
     finish("Hüdroisolatsioon", "kile", "#4e86ab", "membrane", 3, 8, "põrand, teine kiht, järgib kallet");
     finish("Plaadiliim", "C2, 3 mm", "#d9d3c8", "sheet", 3, 12, "põrand, vähemalt C2");
-    finish("Märgruumi plaat", "8 mm", "#f4f1ea", "sheet", 8, 18, "põrandaplaat, kate ei ole veetõke");
+    const tile = scale > 1 ? (band.shower ? "#3f8f86" : "#e7c9a0") : "#f4f1ea";
+    const tileNote = scale > 1
+      ? "põrandaplaat. Värv näitab kallet: hele on ukse pool, tumedam on trapi pool. Päris plaat on ühtlane."
+      : "põrandaplaat, kate ei ole veetõke";
+    finish("Märgruumi plaat", "8 mm", tile, "sheet", 8, 18, tileNote);
     finish("Vuugitäide", "CG2", "#cfc8bc", "sheet", 2, 23, "põranda vuugid, klass CG2");
   }
   addPiece(b, {

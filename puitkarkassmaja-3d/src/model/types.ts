@@ -78,6 +78,8 @@ export interface Params {
   showSolar: boolean;
   /** Heat-storing masonry stove at the chimney, electric heat only in the wet room. */
   showStove: boolean;
+  /** Draw the wet-room fall steeper so it can be seen. The real slope stays 1:100 and 1:50. */
+  slopeExaggerated: boolean;
 }
 
 export interface BoxPart {

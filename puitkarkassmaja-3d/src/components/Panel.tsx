@@ -40,6 +40,8 @@ interface PanelProps {
   onExtraRoom: (value: boolean) => void;
   onSolar: (value: boolean) => void;
   onStove: (value: boolean) => void;
+  onSlope: (value: boolean) => void;
+  onWetClose: () => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -51,7 +53,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -164,6 +166,19 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <small>Kividega ahi maja südames, jäme odav puit. Elekter ainult märjas ruumis.</small>
           </span>
         </label>
+        <label className={params.slopeExaggerated ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.slopeExaggerated} onChange={(event) => onSlope(event.target.checked)} />
+          <span>
+            Venita märja põranda kalle
+            <small>Joonis on 10 korda järsem ja värv näitab langust. Päris kalle on 1:100, dušis 1:50.</small>
+          </span>
+        </label>
+        <button type="button" className={focusId === "wetfloor" ? "choice on" : "choice"} onClick={onWetClose}>
+          <span>
+            Vaata kallet lähedalt
+            <small>Kaamera läheb alumise vannitoa põrandale ja kalle venib nähtavaks.</small>
+          </span>
+        </button>
         <label className={params.showJoints ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
           <span>
@@ -172,7 +187,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           </span>
         </label>
         <div className="win-list">
-          {model.joints.map((joint) => (
+          {model.joints.filter((joint) => joint.id !== "wetfloor").map((joint) => (
             <button key={joint.id} type="button" className={focusId === joint.id ? "on" : ""} onClick={() => onFocus(focusId === joint.id ? null : joint.id)}>
               {joint.label}
               <small>{joint.text}</small>

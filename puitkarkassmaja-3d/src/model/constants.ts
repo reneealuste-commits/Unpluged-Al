@@ -1,4 +1,4 @@
-import type { FloorType, Params, RoofCover } from "./types";
+import type { FloorType, GroundLoop, Params, RoofCover } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 9000,
@@ -25,6 +25,9 @@ export const DEFAULT_PARAMS: Params = {
   showPlumbing: false,
   showStorage: false,
   showSoil: false,
+  showWell: false,
+  showGroundHeat: false,
+  groundLoop: "horisontaalne",
 };
 
 export const LIMITS = {
@@ -41,6 +44,7 @@ export const LIMITS = {
 
 const FLOOR_TYPES: FloorType[] = ["laud", "parkett", "laminaat", "kork", "plaat"];
 const ROOF_COVERS: RoofCover[] = ["kivi", "plekk", "bituumen"];
+const GROUND_LOOPS: GroundLoop[] = ["horisontaalne", "vertikaalne"];
 
 /** Longest single piece before an axis-aligned member is split. */
 export const STOCK_MM = 5400;
@@ -132,5 +136,8 @@ export function clampParams(p: Params): Params {
     showPlumbing: Boolean(p.showPlumbing),
     showStorage: Boolean(p.showStorage),
     showSoil: Boolean(p.showSoil),
+    showWell: Boolean(p.showWell),
+    showGroundHeat: Boolean(p.showGroundHeat),
+    groundLoop: GROUND_LOOPS.includes(p.groundLoop) ? p.groundLoop : "horisontaalne",
   };
 }

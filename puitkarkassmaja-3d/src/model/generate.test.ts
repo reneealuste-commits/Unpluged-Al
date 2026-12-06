@@ -177,6 +177,10 @@ describe("generateHouse", () => {
     expect(soil.members.some((member) => member.name === "Liiv või moreen")).toBe(true);
     expect(soil.members.some((member) => member.name === "Savi")).toBe(true);
     expect(soil.members.some((member) => member.name === "Drenaažitoru")).toBe(true);
+    const well = generateHouse({ ...DEFAULT_PARAMS, showWell: true, showGroundHeat: true, groundLoop: "vertikaalne" });
+    expect(well.members.some((member) => member.name === "Puurkaev")).toBe(true);
+    expect(well.members.some((member) => member.name === "Põhjavesi")).toBe(true);
+    expect(well.members.some((member) => member.name === "Maakütte kontuur" && member.section === "vertikaalne")).toBe(true);
     expect(model.members.some((member) => member.name === "Põrandatrapp")).toBe(true);
     const q = computeQuantities(model.members);
     expect(q.areas.find((area) => area.name === "Tugevduslint")!.runningM).toBeGreaterThan(8);

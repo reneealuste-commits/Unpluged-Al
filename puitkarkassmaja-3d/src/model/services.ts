@@ -1,5 +1,6 @@
 import type { ModelBuilder } from "./builder";
 import { addPiece, addRun } from "./pieces";
+import type { GroundLoop } from "./types";
 
 /** Cold and hot supply plus drains. A sketch, not a plumbing design. */
 export function buildPlumbing(
@@ -382,6 +383,123 @@ export function buildSoil(b: ModelBuilder, L: number, W: number, yGround: number
       sx: 70,
       sy: 70,
       sz: 70,
+    });
+  }
+}
+
+/** Assumed groundwater and a drilled well away from the house. */
+export function buildWell(b: ModelBuilder, L: number, W: number, yGround: number) {
+  const depth = 4500;
+  const x = L * 0.32;
+  const z = W + 1700;
+  addPiece(b, {
+    name: "Põhjavesi",
+    section: "pind",
+    color: "#3d7ea6",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    note: "Eeldatud põhjavee pind. Päris tase tuleb mõõta, mitte sellelt jooniselt.",
+    cx: L / 2,
+    cy: yGround - 1600,
+    cz: W / 2,
+    sx: L + 5000,
+    sy: 80,
+    sz: W + 5000,
+  });
+  addPiece(b, {
+    name: "Puurkaev",
+    section: "Ø160",
+    color: "#6d7c86",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    note: "Puurkaev maja taga. Joonis on lühike. Päris kaev ulatub veekihini.",
+    cx: x,
+    cy: yGround - depth / 2 + 200,
+    cz: z,
+    sx: 160,
+    sy: depth,
+    sz: 160,
+  });
+  addPiece(b, {
+    name: "Kaevupea",
+    section: "karp",
+    color: "#d7dde0",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    note: "Kaevupea maapinnal. Vesi tuleb majja eraldi toruga.",
+    cx: x,
+    cy: yGround + 180,
+    cz: z,
+    sx: 500,
+    sy: 360,
+    sz: 500,
+  });
+}
+
+/** Schematic ground-source loop. Horizontal in the front yard, or a shortened vertical borehole. */
+export function buildGroundHeat(b: ModelBuilder, L: number, W: number, yGround: number, loop: GroundLoop) {
+  void W;
+  if (loop === "vertikaalne") {
+    const x = L * 0.7;
+    const z = -1500;
+    const depth = 8000;
+    for (const dx of [-80, 80]) {
+      addPiece(b, {
+        name: "Maakütte kontuur",
+        section: "vertikaalne",
+        color: "#c45a3a",
+        layer: "vundament",
+        pile: "vundament",
+        kind: "sheet",
+        note: "Vertikaalne puurauk. Joonis on lühendatud. Päris auk on palju sügavam.",
+        cx: x + dx,
+        cy: yGround - depth / 2,
+        cz: z,
+        sx: 50,
+        sy: depth,
+        sz: 50,
+      });
+    }
+    addPiece(b, {
+      name: "Maakütte kontuur",
+      section: "vertikaalne",
+      color: "#c45a3a",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Kontuuri põhi puuraugus.",
+      cx: x,
+      cy: yGround - depth,
+      cz: z,
+      sx: 210,
+      sy: 50,
+      sz: 50,
+    });
+    return;
+  }
+  const y = yGround - 1100;
+  for (let i = 0; i < 4; i += 1) {
+    const z = -1400 - i * 700;
+    addRun(b, {
+      name: "Maakütte kontuur",
+      section: "horisontaalne",
+      color: "#c45a3a",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Horisontaalne maaküte esiväljaku pinnases, umbes meetri sügavusel. Skeem, mitte puurimisprojekt.",
+      axis: "x",
+      from: 600,
+      to: L - 600,
+      cx: 0,
+      cy: y,
+      cz: z,
+      sx: 1,
+      sy: 40,
+      sz: 40,
     });
   }
 }

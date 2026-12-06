@@ -6,7 +6,7 @@ import { FLOOR_CHOICES } from "../model/floorFinish";
 import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import type { DaylightRoom, FloorType, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
+import type { DaylightRoom, FloorType, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -45,6 +45,9 @@ interface PanelProps {
   onPlumbing: (value: boolean) => void;
   onStorage: (value: boolean) => void;
   onSoil: (value: boolean) => void;
+  onWell: (value: boolean) => void;
+  onGroundHeat: (value: boolean) => void;
+  onGroundLoop: (loop: GroundLoop) => void;
   focusId: string | null;
   onFocus: (id: string | null) => void;
 }
@@ -56,7 +59,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -203,6 +206,34 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <small>Muld, liiv või moreen, savi. Killustik ja toru talla kõrval.</small>
           </span>
         </label>
+        <label className={params.showWell ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showWell} onChange={(event) => onWell(event.target.checked)} />
+          <span>
+            Põhjavesi ja puurkaev
+            <small>Eeldatud veepind ja puurkaev maja taga.</small>
+          </span>
+        </label>
+        <label className={params.showGroundHeat ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showGroundHeat} onChange={(event) => onGroundHeat(event.target.checked)} />
+          <span>
+            Maaküte
+            <small>Horisontaalne kontuur hoovis või lühendatud puurauk.</small>
+          </span>
+        </label>
+        <div className="choices" role="radiogroup" aria-label="Maakütte kontuur">
+          {([
+            ["horisontaalne", "Horisontaalne", "Torud esiväljaku pinnases."],
+            ["vertikaalne", "Vertikaalne", "Puurauk. Joonis on lühike."],
+          ] as const).map(([id, label, hint]) => (
+            <label key={id} className={params.groundLoop === id ? "choice on" : "choice"}>
+              <input type="radio" name="ground" value={id} checked={params.groundLoop === id} onChange={() => onGroundLoop(id)} />
+              <span>
+                {label}
+                <small>{hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
         <label className={params.showJoints ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showJoints} onChange={(event) => onJoints(event.target.checked)} />
           <span>

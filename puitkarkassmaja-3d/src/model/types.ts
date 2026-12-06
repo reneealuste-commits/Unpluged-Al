@@ -40,6 +40,7 @@ export type Kind =
 
 export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
 export type RoofCover = "kivi" | "plekk" | "bituumen";
+export type GroundLoop = "horisontaalne" | "vertikaalne";
 
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
@@ -86,6 +87,11 @@ export interface Params {
   showStorage: boolean;
   /** Typical soil layers, gravel and a drainage pipe under and around the house. */
   showSoil: boolean;
+  /** A groundwater sheet and a drilled well. */
+  showWell: boolean;
+  /** A schematic ground-source loop in the yard or a shortened borehole. */
+  showGroundHeat: boolean;
+  groundLoop: GroundLoop;
 }
 
 export interface BoxPart {

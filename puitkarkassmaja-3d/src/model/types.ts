@@ -65,6 +65,8 @@ export interface Params {
   showVent: boolean;
   /** Cavity insulation. On by default; turning it off removes the batts from the model and the cut list. */
   showInsulation: boolean;
+  /** One ordinary socket in each room. */
+  showOutlets: boolean;
 }
 
 export interface BoxPart {

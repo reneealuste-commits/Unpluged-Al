@@ -15,6 +15,7 @@ export const DEFAULT_PARAMS: Params = {
   showBedroom: false,
   showVent: false,
   showInsulation: true,
+  showOutlets: false,
 };
 
 export const LIMITS = {
@@ -111,5 +112,6 @@ export function clampParams(p: Params): Params {
     showBedroom: Boolean(p.showBedroom),
     showVent: Boolean(p.showVent),
     showInsulation: p.showInsulation !== false,
+    showOutlets: Boolean(p.showOutlets),
   };
 }

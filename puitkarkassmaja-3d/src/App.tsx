@@ -223,6 +223,7 @@ export function App() {
         onBedroom={(value) => setParams((current) => ({ ...current, showBedroom: value }))}
         onVent={(value) => setParams((current) => ({ ...current, showVent: value }))}
         onInsulation={(value) => setParams((current) => ({ ...current, showInsulation: value }))}
+        onOutlets={(value) => setParams((current) => ({ ...current, showOutlets: value }))}
         focusId={focusId}
         onFocus={(id) => {
           setFocusId(id);

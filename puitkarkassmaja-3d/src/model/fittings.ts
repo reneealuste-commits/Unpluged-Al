@@ -116,3 +116,33 @@ export function buildVent(b: ModelBuilder, L: number, W: number, yCeiling: numbe
     });
   }
 }
+
+/** One 230 V socket per room, 300 mm above the floor. No prices, no brand. */
+export function buildOutlets(b: ModelBuilder, L: number, W: number, yFloor: number, yAttic: number, hallEnd: number) {
+  const spots: Array<[number, number, number, string]> = [
+    [700, yFloor, 180, "Esik, 1. korrus"],
+    [Math.min(L - 800, hallEnd + 1200), yFloor, 180, "Elutuba, 1. korrus"],
+    [1100, yFloor, W - 180, "Magamistuba, 1. korrus"],
+    [Math.min(L - 1600, hallEnd + 800), yFloor, W - 180, "Vannituba, 1. korrus"],
+    [L - 700, yFloor, W * 0.72, "Tehnoruum, 1. korrus"],
+    [800, yAttic, W * 0.5, "Esik, 2. korrus"],
+    [L - 900, yAttic, W * 0.5, "Magamistuba, 2. korrus"],
+  ];
+  for (const [x, y, z, room] of spots) {
+    addPiece(b, {
+      name: "Pistikupesa",
+      section: "230 V",
+      color: "#f4f1ea",
+      layer: "seinad",
+      pile: "seinad",
+      kind: "sheet",
+      note: `${room}. Tavaline süvispesa, maandusega. Hinda ei ole.`,
+      cx: x,
+      cy: y + 300,
+      cz: z,
+      sx: z < 400 || z > W - 400 ? 70 : 14,
+      sy: 80,
+      sz: z < 400 || z > W - 400 ? 14 : 70,
+    });
+  }
+}

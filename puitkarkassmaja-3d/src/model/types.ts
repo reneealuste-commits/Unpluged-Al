@@ -91,10 +91,14 @@ export interface Member {
   volumeM3: number;
   treated?: boolean;
   note?: string;
+  /** Stable id for an editable window, so the editor survives a rebuild. */
+  ref?: string;
   color: string;
   boxes: BoxPart[];
   prisms: PrismPart[];
 }
+
+export type WallId = "ees" | "taga" | "vasak" | "parem";
 
 export interface HouseStats {
   ridgeHeightMm: number;
@@ -122,11 +126,35 @@ export interface StairInfo {
 }
 
 export interface WindowInfo {
-  room: string;
+  id: string;
+  wall: WallId;
   floor: string;
+  room: string;
+  at: number;
+  widthMm: number;
+  heightMm: number;
+  sillMm: number;
   unit: string;
   rough: string;
+  role?: "erker" | "viil" | "kulg";
+  editable: boolean;
+  minAt: number;
+  maxAt: number;
+}
+
+export interface DaylightWindow {
+  wall: WallId;
+  widthMm: number;
+  heightMm: number;
   sillMm: number;
+  depthMm: number;
+}
+
+export interface DaylightRoom {
+  name: string;
+  floor: "1" | "2";
+  areaM2: number;
+  windows: DaylightWindow[];
 }
 
 export interface HouseModel {
@@ -138,6 +166,7 @@ export interface HouseModel {
   stats: HouseStats;
   stair: StairInfo;
   windows: WindowInfo[];
+  daylight: DaylightRoom[];
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

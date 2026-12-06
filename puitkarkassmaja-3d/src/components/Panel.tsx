@@ -3,7 +3,8 @@ import { assumptionLines } from "../model/assumptions";
 import { LIMITS } from "../model/constants";
 import { FLOOR_CHOICES } from "../model/floorFinish";
 import { withWaste, type QuantityReport } from "../model/quantities";
-import type { FloorType, HouseModel, Member, Params } from "../model/types";
+import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
+import type { DaylightRoom, FloorType, HouseModel, Member, Params, WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -17,9 +18,26 @@ interface PanelProps {
   onSelect: (id: string) => void;
   onCsv: () => void;
   onPdf: () => void;
+  sun: { hour: number; day: number; facing: number };
+  solar: SolarPosition;
+  daylight: Array<DaylightRoom & { lit: number }>;
+  windowId: string | null;
+  onSun: (patch: Partial<{ hour: number; day: number; facing: number }>) => void;
+  onWindow: (id: string) => void;
+  onWindowMove: (id: string, at: number) => void;
+  onWindowRemove: (id: string) => void;
+  onWindowAdd: (wall: WallId, floor: 1 | 2) => void;
+  onWindowsReset: () => void;
 }
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf }: PanelProps) {
+const WALLS: Array<{ id: WallId; label: string }> = [
+  { id: "ees", label: "Esikülg" },
+  { id: "taga", label: "Tagakülg" },
+  { id: "vasak", label: "Vasak viil" },
+  { id: "parem", label: "Parem viil" },
+];
+
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -86,6 +104,20 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <p key={warning} className="warn">{warning}</p>
         ))}
       </section>
+
+      <SunAndWindows
+        sun={sun}
+        solar={solar}
+        daylight={daylight}
+        windows={model.windows}
+        windowId={windowId}
+        onSun={onSun}
+        onWindow={onWindow}
+        onWindowMove={onWindowMove}
+        onWindowRemove={onWindowRemove}
+        onWindowAdd={onWindowAdd}
+        onWindowsReset={onWindowsReset}
+      />
 
       <section className="block" id="materjalid">
         <div className="block-head">
@@ -331,5 +363,96 @@ export function SelectionCard({
       {member.note ? <p className="sel-note">{member.note}</p> : null}
       <button type="button" className="btn tiny" onClick={onClear}>Tühista valik</button>
     </article>
+  );
+}
+
+function SunAndWindows({
+  sun,
+  solar,
+  daylight,
+  windows,
+  windowId,
+  onSun,
+  onWindow,
+  onWindowMove,
+  onWindowRemove,
+  onWindowAdd,
+  onWindowsReset,
+}: {
+  sun: PanelProps["sun"];
+  solar: SolarPosition;
+  daylight: PanelProps["daylight"];
+  windows: HouseModel["windows"];
+  windowId: string | null;
+  onSun: PanelProps["onSun"];
+  onWindow: PanelProps["onWindow"];
+  onWindowMove: PanelProps["onWindowMove"];
+  onWindowRemove: PanelProps["onWindowRemove"];
+  onWindowAdd: PanelProps["onWindowAdd"];
+  onWindowsReset: PanelProps["onWindowsReset"];
+}) {
+  const picked = windows.find((win) => win.id === windowId && win.editable) ?? null;
+  const wall = picked?.wall ?? "ees";
+  return (
+    <section className="block">
+      <h2>Päike</h2>
+      <p className="fine">Tallinn, 59,4° põhjalaiust. Kell on kohalik aeg, suvi UTC+3 ja talv UTC+2. Põhjanool seisab paigal, maja pöörab.</p>
+      <div className="fields">
+        <Slider label="Fassaad vaatab" unit={compassName(sun.facing)} value={sun.facing} min={0} max={359} step={5} onChange={(v) => onSun({ facing: v })} />
+        <Slider label="Kellaaeg" unit={hourLabel(sun.hour)} value={sun.hour} min={0} max={24} step={0.25} onChange={(v) => onSun({ hour: v })} />
+        <Slider label="Kuupäev" unit={dayLabel(sun.day)} value={sun.day} min={1} max={365} step={1} onChange={(v) => onSun({ day: v })} />
+      </div>
+      <dl className="stats">
+        <div><dt>Päikese kõrgus</dt><dd>{nf0.format(Math.round(solar.altitudeDeg))}°</dd></div>
+        <div><dt>Asimuut</dt><dd>{nf0.format(Math.round(solar.azimuthDeg))}° {compassName(solar.azimuthDeg)}</dd></div>
+      </dl>
+      <h3>Valgus tubades</h3>
+      <p className="fine">Ligikaudne otsene päike põrandal. Hajus valgus ja peegeldused ei ole sees.</p>
+      <ul className="win-list">
+        {daylight.map((room) => (
+          <li key={room.floor + room.name}>
+            {room.name}, {room.floor}. korrus — {room.lit <= 0.02 ? "vari" : `${Math.round(room.lit * 100)}% põrandast päikese käes`}
+          </li>
+        ))}
+      </ul>
+
+      <h2>Aknad</h2>
+      <p className="fine">Vali sein, lisa aken või nihuta olemasolevat. Leng, sillus ja lõikeloend uuenevad kohe. Aken jääb nurgast ja teisest avast eemale.</p>
+      <div className="row-btns">
+        {WALLS.map((item) => (
+          <button key={item.id} type="button" className="btn tiny" aria-pressed={wall === item.id && !picked} onClick={() => onWindowAdd(item.id, 1)}>
+            Lisa {item.label.toLowerCase()}
+          </button>
+        ))}
+        <button type="button" className="btn tiny" onClick={() => onWindowAdd("vasak", 2)}>Lisa vasak viiluaken</button>
+        <button type="button" className="btn tiny" onClick={() => onWindowAdd("parem", 2)}>Lisa parem viiluaken</button>
+        <button type="button" className="btn tiny" onClick={onWindowsReset}>Taasta aknad</button>
+      </div>
+      <div className="win-list">
+        {windows.filter((win) => win.editable).map((win) => (
+          <button key={win.id} type="button" className={win.id === windowId ? "on" : ""} onClick={() => onWindow(win.id)}>
+            {win.room}, {win.floor}. korrus · {WALLS.find((item) => item.id === win.wall)?.label} · {win.unit}
+          </button>
+        ))}
+      </div>
+      {picked ? (
+        <div className="fields">
+          <Slider
+            label="Asukoht seinal"
+            unit={`${nf0.format(picked.at)} mm`}
+            value={picked.at}
+            min={picked.minAt}
+            max={Math.max(picked.minAt, picked.maxAt)}
+            step={50}
+            onChange={(value) => onWindowMove(picked.id, value)}
+          />
+          <div className="row-btns">
+            <button type="button" className="btn tiny" onClick={() => onWindowRemove(picked.id)}>Eemalda see aken</button>
+          </div>
+        </div>
+      ) : (
+        <p className="fine">Puuduta akent mudelis või nimekirjas, et seda nihutada.</p>
+      )}
+    </section>
   );
 }

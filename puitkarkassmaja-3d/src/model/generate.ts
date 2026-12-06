@@ -25,11 +25,12 @@ import { buildRoof } from "./roof";
 import type { BaySpec, Chase, Hole } from "./shared";
 import { designStair, buildStair } from "./stair";
 import { buildTerrace } from "./terrace";
-import type { HouseModel, Params, WindowInfo } from "./types";
+import type { DaylightRoom, HouseModel, Params, WallId, WindowInfo } from "./types";
+import { clampAlong, defaultWindows, wallSpan, windowInfoOf, type PlacedWindow } from "./windows";
 import { buildWetRoom } from "./wetroom";
 import { buildWall, type OpeningIn as WallOpening } from "./walls";
 
-export function generateHouse(raw: Params): HouseModel {
+export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): HouseModel {
   const p = clampParams(raw);
   const L = p.length;
   const W = p.width;
@@ -40,7 +41,8 @@ export function generateHouse(raw: Params): HouseModel {
   const yAttic = lv.yWallTop + atticFinishMm(p.floor);
   const stair = designStair(L, W, lv.yFl1, yAttic, lv.yWallTop, pitchRad);
   const hallEnd = Math.min(L - 3600, stair.well.x1 + 480);
-  const bay = layoutBay(L, W, p.wallHeight, hallEnd + 300);
+  const erkerAt = edits?.find((win) => win.id === "w-erker")?.at;
+  const bay = layoutBay(L, W, p.wallHeight, hallEnd + 300, erkerAt);
   const attic = planAttic(L, W, pitchRad, lv.yWallTop, p.floor, chase, hallEnd, stair.well);
   const doorH = Math.min(2100, p.wallHeight - 180);
   const winH = Math.min(1100, p.wallHeight - 800);
@@ -50,7 +52,7 @@ export function generateHouse(raw: Params): HouseModel {
 
   addFoundations(b, L, W, mid, chase);
   const joistStep = addFloor(b, p, L, W, mid, chase, lv);
-  const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic);
+  const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic, edits ?? null, stair.well);
   const studStep = walls.studStep;
   warnings.push(...walls.warnings);
   addCeiling(b, p.joistCC, L, W, mid, lv, [stair.well, { x0: chase.x0, x1: chase.x1, z0: chase.z0, z1: chase.z1 }]);
@@ -142,6 +144,7 @@ export function generateHouse(raw: Params): HouseModel {
       warning: stair.warning,
     },
     windows: walls.windows,
+    daylight: walls.daylight,
   };
 }
 
@@ -164,17 +167,7 @@ function chimneyChase(L: number, W: number, rafterCC: number, verge: number): Ch
   return { cx, cz: W / 2, sx, sz, x0: cx - sx / 2, x1: cx + sx / 2, z0: W / 2 - sz / 2, z1: W / 2 + sz / 2 };
 }
 
-function windowInfo(room: string, floor: string, width: number, height: number, sillMm: number): WindowInfo {
-  return {
-    room,
-    floor,
-    unit: `${Math.round(width)}×${Math.round(height)}`,
-    rough: `${Math.round(width + 80)}×${Math.round(height + 80)}`,
-    sillMm: Math.round(sillMm),
-  };
-}
-
-function layoutBay(L: number, W: number, wallH: number, minX = 0): BaySpec {
+function layoutBay(L: number, W: number, wallH: number, minX = 0, fixedX?: number): BaySpec {
   void W;
   const inner0 = 152;
   const inner1 = L - 152;
@@ -191,6 +184,7 @@ function layoutBay(L: number, W: number, wallH: number, minX = 0): BaySpec {
     if (bayAt + bayW > inner1 - 140) bayW = Math.max(1000, inner1 - 140 - bayAt);
   }
   void winReserve;
+  if (fixedX != null) bayAt = Math.min(Math.max(fixedX, inner0 + 200), Math.max(inner0 + 200, inner1 - bayW - 140));
   return {
     x: bayAt,
     w: bayW,
@@ -379,6 +373,8 @@ function addWalls(
   pitchRad: number,
   hallEnd: number,
   yAttic: number,
+  edits: PlacedWindow[] | null,
+  stairWell: { x0: number; x1: number; z0: number; z1: number },
 ) {
   const common = {
     cc: p.studCC,
@@ -386,42 +382,77 @@ function addWalls(
     pitchRad,
     studT: STUD_T_MM,
   };
-  const windows: WindowInfo[] = [];
   const warnings: string[] = [];
   const bath1 = Math.min(chase.x0 - 160, hallEnd + 1680);
   const bath0 = Math.max(900, bath1 - 1400);
   const bath = { x0: bath0, x1: Math.max(bath0 + 800, bath1) };
-  const windowOpening = (x0: number, x1: number, want: number, sill: number, height: number, room: string, floor: string): WallOpening | null => {
-    const span = x1 - x0;
-    const width = Math.min(want, span - 200);
-    const head = Math.min(height, p.wallHeight - sill - 220);
-    if (width < 420 || head < 360) return null;
-    const at = x0 + (span - width) / 2;
-    const info = windowInfo(room, floor, width, head, sill);
-    windows.push(info);
+  const defaults = defaultWindows({
+    L, W, hallEnd, bayX: bay.x, bayW: bay.w, bayH: bay.height, baySill: bay.sill,
+    bath0: bath.x0, bath1: bath.x1, wallH: p.wallHeight, winH,
+  });
+  const byWall = new Map<string, PlacedWindow[]>();
+  const placed: PlacedWindow[] = [];
+  for (const win of edits ?? defaults) {
+    if (win.role === "erker") {
+      placed.push({ ...win, at: bay.x, width: bay.w, height: bay.height, sill: bay.sill, room: "Elutuba" });
+      continue;
+    }
+    const length = wallSpan(win.wall, L, W);
+    const blocks: Array<{ at: number; width: number }> = [];
+    if (win.wall === "vasak" && win.floor === 1) blocks.push({ at: 160, width: 860 });
+    if (win.wall === "vasak" && win.floor === 1 && stairWell.x0 < 480) {
+      blocks.push({ at: stairWell.z0 - 40, width: stairWell.z1 - stairWell.z0 + 80 });
+    }
+    if (win.wall === "ees" && win.floor === 1) blocks.push({ at: bay.x, width: bay.w });
+    for (const other of byWall.get(`${win.wall}:${win.floor}`) ?? []) blocks.push({ at: other.at, width: other.width });
+    const at = clampAlong(win.at, win.width, 200, length - 200, blocks);
+    const head = win.floor === 1 ? Math.min(win.height, p.wallHeight - win.sill - 200) : win.height;
+    if (head < 280 || at + win.width > length - 80) continue;
+    const next = { ...win, at, height: head, room: roomName(win.wall, win.floor, at, win.width, hallEnd, bath, W) };
+    placed.push(next);
+    const key = `${win.wall}:${win.floor}`;
+    byWall.set(key, [...(byWall.get(key) ?? []), next]);
+  }
+  const windows: WindowInfo[] = placed.map((win) => windowInfoOf(win, wallSpan(win.wall, L, W)));
+  const sideW = Math.max(400, bay.d - 80);
+  const side = (id: string, at: number): WindowInfo => ({
+    ...windowInfoOf({ id, wall: "ees", floor: 1, at, width: sideW, height: bay.height, sill: bay.sill, room: "Elutuba, erkrikülg" }, L, false),
+    role: "kulg",
+  });
+  windows.push(side("w-erker-v", bay.x), side("w-erker-p", bay.x + bay.w));
+  const asOpening = (win: PlacedWindow): WallOpening => {
+    const info = windows.find((item) => item.id === win.id)!;
     return {
-      at,
-      width,
-      sill,
-      height: head,
+      at: win.at,
+      width: win.width,
+      sill: win.sill,
+      height: win.height,
       label: info.unit,
-      panes: width >= 1400 ? 2 : 1,
+      panes: win.width >= 1400 ? 2 : 1,
       unitLayer: "aknad",
-      note: `${room}, ${floor}. korrus, ava ${info.rough}, piirdelaud ${info.sillMm}`,
+      ref: win.id,
+      note: `${info.room}, ${info.floor}. korrus, ava ${info.rough}, piirdelaud ${info.sillMm}`,
     };
   };
-  const hallWindow = windowOpening(280, Math.min(hallEnd, bay.x) - 160, 1000, 900, Math.min(1100, winH), "Esik", "1");
-  const bedWindow = windowOpening(240, bath.x0 - 80, 1200, 800, 1200, "Magamistuba", "1");
-  const bathWindow = windowOpening(bath.x0 + 80, bath.x1 - 80, 600, 1500, 500, "Vannituba", "1");
-  const techWindow = windowOpening(mid + 280, W - 280, 800, 1100, 700, "Tehnoruum", "1");
-  const bayInfo = windowInfo("Elutuba", "1", bay.w, bay.height, bay.sill);
-  windows.push(bayInfo, windowInfo("Elutuba, erkrikülg", "1", Math.max(400, bay.d - 80), bay.height, bay.sill), windowInfo("Elutuba, erkrikülg", "1", Math.max(400, bay.d - 80), bay.height, bay.sill));
-  const leftGable = gableWin(W, pitchRad, lv.yWallTop, yAttic, 800, 1000, 800, "Esik", "2");
-  const rightGable = gableWin(W, pitchRad, lv.yWallTop, yAttic, 900, 1100, 700, "Magamistuba", "2");
-  windows.push(leftGable.info, rightGable.info);
-  if (rightGable.info.unit.split("×").map(Number)[1] < 1000) {
+  const onWall = (wall: WallId, floor: 1 | 2) => placed.filter((win) => win.wall === wall && win.floor === floor && win.role !== "erker").map(asOpening);
+  const leftGable = gableFit(W, pitchRad, lv.yWallTop, yAttic, placed.filter((win) => win.wall === "vasak" && win.floor === 2));
+  const rightGable = gableFit(W, pitchRad, lv.yWallTop, yAttic, placed.filter((win) => win.wall === "parem" && win.floor === 2));
+  for (const fitted of [...leftGable, ...rightGable]) {
+    const index = windows.findIndex((item) => item.id === fitted.ref);
+    if (index >= 0) {
+      windows[index] = {
+        ...windows[index],
+        heightMm: Math.round(fitted.height),
+        unit: fitted.label,
+        rough: `${Math.round(fitted.width + 80)}×${Math.round(fitted.height + 80)}`,
+      };
+    }
+  }
+  if (rightGable.some((win) => win.ref === "w-viil-p" && win.height < 1000)) {
     warnings.push("Katusekorruse magamistoa aken jääb madala kalde all pääsuakna soovitud kõrgusest madalamaks.");
   }
+  void mid;
+
   const door: WallOpening = {
     at: 160,
     width: 860,
@@ -481,8 +512,8 @@ function addWalls(
     kilePile: "seinad-kile",
     exterior: true,
     gable: { baseStart: 0, base: W },
-    gableWindows: [leftGable.opening],
-    openings: [door],
+    gableWindows: leftGable,
+    openings: present([door, ...onWall("vasak", 1)]),
   });
   buildWall(b, {
     ...common,
@@ -500,8 +531,8 @@ function addWalls(
     kilePile: "seinad-kile",
     exterior: true,
     gable: { baseStart: 0, base: W },
-    gableWindows: [rightGable.opening],
-    openings: present([techWindow]),
+    gableWindows: rightGable,
+    openings: present(onWall("parem", 1)),
   });
   buildWall(b, {
     ...common,
@@ -518,7 +549,7 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: true,
-    openings: present([hallWindow, bayHole]),
+    openings: present([...onWall("ees", 1), bayHole]),
   });
   buildWall(b, {
     ...common,
@@ -535,7 +566,7 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: true,
-    openings: present([bedWindow, bathWindow]),
+    openings: present(onWall("taga", 1)),
   });
   buildWall(b, {
     ...common,
@@ -579,42 +610,74 @@ function addWalls(
       openings: [],
     });
   }
-  return { studStep: left.studStep, windows, warnings, bath };
+  const daylight = daylightRooms(L, W, mid, hallEnd, bath, placed);
+  return { studStep: left.studStep, windows, warnings, bath, daylight };
 }
 
-function gableWin(
-  W: number,
-  pitchRad: number,
-  yWallTop: number,
-  yFloor: number,
-  width: number,
-  height: number,
-  sillAboveFloor: number,
-  room: string,
-  floor: string,
-): { opening: WallOpening; info: WindowInfo } {
-  const edgeRise = Math.tan(pitchRad) * Math.max(200, W / 2 - width / 2 - 80);
-  const available = yWallTop + edgeRise - yFloor - 80;
-  let sill = Math.min(sillAboveFloor, Math.max(150, available - height));
-  let h = Math.min(height, available - sill);
-  if (h < 400) {
-    sill = Math.max(120, available - 420);
-    h = Math.max(280, available - sill);
+function roomName(wall: WallId, floor: 1 | 2, at: number, width: number, hallEnd: number, bath: { x0: number; x1: number }, W: number): string {
+  const mid = at + width / 2;
+  if (floor === 2) return wall === "vasak" ? "Esik" : "Magamistuba";
+  if (wall === "ees") return mid < hallEnd ? "Esik" : "Elutuba";
+  if (wall === "taga") {
+    if (mid < bath.x0) return "Magamistuba";
+    if (mid > bath.x1) return "Tehnoruum";
+    return "Vannituba";
   }
-  const info = windowInfo(room, floor, width, h, sill);
-  return {
-    info,
-    opening: {
-      at: W / 2 - width / 2,
-      width,
-      sill: Math.max(80, sill + (yFloor - yWallTop)),
+  if (wall === "vasak") return mid < W / 2 ? "Esik" : "Magamistuba";
+  return mid < W / 2 ? "Elutuba" : "Tehnoruum";
+}
+
+function daylightRooms(L: number, W: number, mid: number, hallEnd: number, bath: { x0: number; x1: number }, placed: PlacedWindow[]): DaylightRoom[] {
+  const rooms: Array<DaylightRoom & { x0: number; x1: number; z0: number; z1: number }> = [
+    { name: "Esik", floor: "1", areaM2: 0, windows: [], x0: 150, x1: hallEnd, z0: 0, z1: mid },
+    { name: "Elutuba", floor: "1", areaM2: 0, windows: [], x0: hallEnd, x1: L - 150, z0: 0, z1: mid },
+    { name: "Magamistuba", floor: "1", areaM2: 0, windows: [], x0: 180, x1: bath.x0, z0: mid, z1: W },
+    { name: "Vannituba", floor: "1", areaM2: 0, windows: [], x0: bath.x0, x1: bath.x1, z0: mid, z1: W },
+    { name: "Tehnoruum", floor: "1", areaM2: 0, windows: [], x0: bath.x1, x1: L - 150, z0: mid, z1: W },
+    { name: "Esik", floor: "2", areaM2: 0, windows: [], x0: 200, x1: hallEnd, z0: 400, z1: W - 400 },
+    { name: "Magamistuba", floor: "2", areaM2: 0, windows: [], x0: hallEnd, x1: L - 280, z0: 400, z1: W - 400 },
+  ];
+  for (const room of rooms) {
+    room.areaM2 = Math.max(0.4, ((room.x1 - room.x0) * (room.z1 - room.z0)) / 1e6);
+  }
+  for (const win of placed) {
+    const center = win.at + win.width / 2;
+    const match = rooms.find((room) => {
+      if ((win.floor === 2 ? "2" : "1") !== room.floor) return false;
+      if (win.wall === "ees" || win.wall === "taga") return center >= room.x0 && center <= room.x1 && ((win.wall === "ees") === (room.z0 < mid));
+      return center >= room.z0 && center <= room.z1 && ((win.wall === "vasak") === (room.x0 < L / 3));
+    });
+    if (!match) continue;
+    const depth = win.wall === "ees" || win.wall === "taga" ? match.z1 - match.z0 : match.x1 - match.x0;
+    match.windows.push({ wall: win.wall, widthMm: win.width, heightMm: win.height, sillMm: win.sill, depthMm: Math.max(600, depth) });
+  }
+  return rooms.filter((room) => room.areaM2 > 0.5).map(({ name, floor, areaM2, windows: wins }) => ({ name, floor, areaM2, windows: wins }));
+}
+
+function gableFit(W: number, pitchRad: number, yWallTop: number, yFloor: number, wins: PlacedWindow[]): WallOpening[] {
+  return wins.map((win) => {
+    const jamb = Math.max(Math.abs(win.at - W / 2), Math.abs(win.at + win.width - W / 2));
+    const edgeRise = Math.tan(pitchRad) * Math.max(160, W / 2 - jamb - 40);
+    const available = yWallTop + edgeRise - yFloor - 60;
+    let sill = Math.min(win.sill, Math.max(120, available - win.height));
+    let h = Math.min(win.height, available - sill);
+    if (h < 360) {
+      sill = Math.max(100, available - 400);
+      h = Math.max(280, available - sill);
+    }
+    const label = `${Math.round(win.width)}×${Math.round(h)}`;
+    return {
+      at: win.at,
+      width: win.width,
+      sill: Math.max(60, sill + (yFloor - yWallTop)),
       height: h,
-      label: info.unit,
-      panes: width >= 900 ? 2 : 1,
+      label,
+      panes: win.width >= 900 ? 2 : 1,
       unitLayer: "aknad",
-      note: `${room}, ${floor}. korrus, ava ${info.rough}, piirdelaud ${info.sillMm}${room === "Magamistuba" ? ", pääsuaken" : ""}`,
-    },
-  };
+      ref: win.id,
+      note: `${win.room}, 2. korrus, ava ${Math.round(win.width + 80)}×${Math.round(h + 80)}, piirdelaud ${Math.round(sill)}${win.room === "Magamistuba" ? ", pääsuaken" : ""}`,
+    };
+  });
 }
 
 function addCeiling(

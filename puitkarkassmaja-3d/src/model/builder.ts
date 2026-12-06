@@ -37,6 +37,7 @@ export interface AddOpts {
   volumeM3?: number;
   treated?: boolean;
   note?: string;
+  ref?: string;
 }
 
 export interface ModelBuilder {
@@ -111,6 +112,7 @@ export function createModel(shift: { x: number; y: number; z: number }): ModelBu
       volumeM3: opts.volumeM3 ?? (structural ? vol : 0),
       treated: opts.treated,
       note: opts.note,
+      ref: opts.ref,
       color: opts.color,
       boxes,
       prisms,

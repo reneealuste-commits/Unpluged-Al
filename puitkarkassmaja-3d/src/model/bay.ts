@@ -179,6 +179,7 @@ export function buildBay(b: ModelBuilder, bay: BaySpec, lv: Levels) {
     label: `${Math.round(bay.w)}×${Math.round(bay.height)}`,
     note: "Elutuba, erker, 3 ruutu",
     along: "x",
+    ref: "w-erker",
   });
 
   const sideH = bay.height;
@@ -271,6 +272,7 @@ function windowUnit(
     label: string;
     note: string;
     along: "x" | "z";
+    ref?: string;
   },
 ) {
   const ft = 52;
@@ -304,6 +306,7 @@ function windowUnit(
     kind: "opening",
     volumeM3: 0,
     note: o.note,
+    ref: o.ref,
     boxes,
   });
 }

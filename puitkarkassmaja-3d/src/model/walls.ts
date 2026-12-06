@@ -1,4 +1,4 @@
-import type { ModelBuilder } from "./builder";
+import type { BoxMm, ModelBuilder } from "./builder";
 import {
   CLADDING_T_MM,
   C,
@@ -27,6 +27,8 @@ export interface OpeningIn {
   note?: string;
   /** Window unit layer. Framing stays on the wall. */
   unitLayer?: LayerId;
+  /** Stable id of an editable window. */
+  ref?: string;
 }
 
 export interface WallIn {
@@ -447,12 +449,32 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
     }
     const rise = Math.tan(w.pitchRad) * (g.base / 2);
     if (rise < 100) return;
-    const area = (g.base * rise) / 2 / 1e6;
-    const y = lv.yWallTop + rise / 3;
-    const z = g.baseStart + g.base / 2;
-    const rot: [number, number, number] = [0, Math.PI / 2, 0];
+    const holes = gableWindows.map((win) => ({ z0: win.at - 30, z1: win.at + win.width + 30, y0: win.sill - 20, y1: win.sill + win.height + 30 }));
+    let holeArea = 0;
+    for (const win of gableWindows) holeArea += win.width * win.height;
+    const area = Math.max(0, (g.base * rise) / 2 - holeArea) / 1e6;
     const memX = w.outer - w.inward * 8;
     const cladX = w.outer - w.inward * (12 + 16 + CLADDING_T_MM / 2);
+    const bands: BoxMm[] = [];
+    const membranes: BoxMm[] = [];
+    for (let y0 = 0; y0 < rise - 30; y0 += 260) {
+      const y1 = Math.min(rise, y0 + 260);
+      const half = (g.base / 2) * (1 - y1 / rise);
+      if (half < 50) continue;
+      const midZ = g.baseStart + g.base / 2;
+      let spans: Array<[number, number]> = [[midZ - half, midZ + half]];
+      for (const hole of holes) {
+        if (y1 <= hole.y0 || y0 >= hole.y1) continue;
+        spans = spans.flatMap(([a, c]) => cutSpan(a, c, hole.z0, hole.z1));
+      }
+      const cy = lv.yWallTop + (y0 + y1) / 2;
+      const sy = y1 - y0;
+      for (const [a, c] of spans) {
+        if (c - a < 40) continue;
+        membranes.push({ cx: memX, cy, cz: (a + c) / 2, sx: 12, sy, sz: c - a });
+        bands.push({ cx: cladX, cy, cz: (a + c) / 2, sx: CLADDING_T_MM, sy, sz: c - a });
+      }
+    }
     b.add({
       name: "Tuuletõke",
       section: "kile",
@@ -463,7 +485,7 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       areaM2: area,
       volumeM3: 0,
       note: "Viil",
-      prisms: [{ cx: memX, cy: y, cz: z, base: g.base, height: rise, depth: 12, rot }],
+      boxes: membranes,
     });
     b.add({
       name: "Välisvoodrilaud",
@@ -475,7 +497,7 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       areaM2: area,
       volumeM3: 0,
       note: "Viil",
-      prisms: [{ cx: cladX, cy: y, cz: z, base: g.base, height: rise, depth: CLADDING_T_MM, rot }],
+      boxes: bands,
     });
   }
 
@@ -527,6 +549,7 @@ export function buildWall(b: ModelBuilder, w: WallIn): { studStep: number } {
       kind: "opening",
       volumeM3: 0,
       note: o.note ?? (o.panes && o.panes > 1 ? `${o.panes} ruutu` : o.door ? "Uks" : "Aken"),
+      ref: o.ref,
       boxes,
     });
   }

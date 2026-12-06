@@ -50,6 +50,8 @@ function useDraw(model: HouseModel, layers: Record<LayerId, boolean>, selectedId
   }, [model, layers, selectedId]);
 }
 
+const SHADOW_PILES = new Set<Pile>(["seinad", "seinad-kile", "katus", "katus-kile", "porand", "korrus", "lagi", "aknad", "terrass", "vundament"]);
+
 function BoxPile({
   items,
   opacity,
@@ -88,6 +90,8 @@ function BoxPile({
       ref={ref}
       args={[geo, undefined, cap]}
       frustumCulled={false}
+      castShadow={SHADOW_PILES.has(items[0].pile) && !items[0].glass}
+      receiveShadow
       onClick={(event) => {
         event.stopPropagation();
         const index = event.instanceId;
@@ -244,12 +248,66 @@ function CameraRig({
   return null;
 }
 
+function SunLight({ azimuth, altitude }: { azimuth: number; altitude: number }) {
+  const light = useRef<THREE.DirectionalLight>(null);
+  const az = (azimuth * Math.PI) / 180;
+  const alt = (Math.max(altitude, 1) * Math.PI) / 180;
+  const dist = 28;
+  const x = Math.sin(az) * Math.cos(alt) * dist;
+  const y = Math.sin(alt) * dist;
+  const z = Math.cos(az) * Math.cos(alt) * dist;
+  useLayoutEffect(() => {
+    const lamp = light.current;
+    if (!lamp) return;
+    lamp.target.position.set(0, 1.4, 0);
+    lamp.target.updateMatrixWorld();
+    if (!lamp.target.parent) lamp.parent?.add(lamp.target);
+    const cam = lamp.shadow.camera;
+    cam.left = -11;
+    cam.right = 11;
+    cam.top = 11;
+    cam.bottom = -11;
+    cam.near = 0.8;
+    cam.far = 60;
+    cam.updateProjectionMatrix();
+  }, [azimuth, altitude]);
+  return (
+    <directionalLight
+      ref={light}
+      position={[x, Math.max(y, 4), z]}
+      intensity={altitude > 0 ? 2.8 : 0}
+      castShadow={altitude > 0}
+      shadow-mapSize={[2048, 2048]}
+      shadow-bias={-0.00035}
+      shadow-normalBias={0.035}
+    />
+  );
+}
+
+function Compass({ northZ }: { northZ: number }) {
+  return (
+    <group position={[0, 0.05, northZ]}>
+      <mesh position={[0, 0, -0.45]}>
+        <boxGeometry args={[0.07, 0.03, 0.85]} />
+        <meshStandardMaterial color="#1e3d34" />
+      </mesh>
+      <mesh position={[0, 0.01, 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.16, 0.42, 4]} />
+        <meshStandardMaterial color="#c4512c" />
+      </mesh>
+    </group>
+  );
+}
+
 function World({
   model,
   layers,
   selectedId,
   exploded,
   resetToken,
+  facingDeg,
+  azimuthDeg,
+  altitudeDeg,
   onSelect,
 }: {
   model: HouseModel;
@@ -257,31 +315,16 @@ function World({
   selectedId: string | null;
   exploded: boolean;
   resetToken: number;
+  facingDeg: number;
+  azimuthDeg: number;
+  altitudeDeg: number;
   onSelect: (id: string) => void;
 }) {
   const draw = useDraw(model, layers, selectedId);
   const selected = model.members.find((member) => member.id === selectedId && layers[member.layer]) ?? null;
-  return (
-    <>
-      <color attach="background" args={["#d5e3e4"]} />
-      <hemisphereLight args={["#f5f8fb", "#d9c3a6", 0.85]} />
-      <ambientLight intensity={0.28} />
-      <directionalLight position={[14, 18, 8]} intensity={1.45} />
-      <directionalLight position={[-10, 8, -6]} intensity={0.38} />
-      <Grid
-        position={[0, -0.01, 0]}
-        args={[1, 1]}
-        cellSize={0.5}
-        cellThickness={0.6}
-        cellColor="#b7c8cb"
-        sectionSize={2.5}
-        sectionThickness={1.15}
-        sectionColor="#8ea4a8"
-        fadeDistance={28}
-        fadeStrength={1.45}
-        infiniteGrid
-        side={THREE.DoubleSide}
-      />
+  const night = altitudeDeg <= 0;
+  const house = (
+    <group rotation={[0, ((facingDeg - 180) * Math.PI) / 180, 0]}>
       {PILES.map((pile) => (
         <Mover key={pile} offset={PILE_OFFSET[pile]} enabled={exploded}>
           <BoxPile items={draw.boxes.get(pile) ?? []} opacity={PILE_OPACITY[pile]} onSelect={onSelect} />
@@ -302,6 +345,31 @@ function World({
           <SelectedPieces member={selected} />
         </Mover>
       ) : null}
+    </group>
+  );
+  return (
+    <>
+      <color attach="background" args={[night ? "#1b242c" : altitudeDeg < 10 ? "#f3d3ae" : "#d5e3e4"]} />
+      <hemisphereLight args={[night ? "#9eb0c4" : "#f7f4ee", night ? "#1c2430" : "#c9b495", night ? 0.16 : 0.38]} />
+      <ambientLight intensity={night ? 0.04 : 0.08} />
+      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} />
+      <directionalLight position={[-5, 3, 2]} intensity={night ? 0.03 : 0.1} />
+      <Grid
+        position={[0, -0.01, 0]}
+        args={[1, 1]}
+        cellSize={0.5}
+        cellThickness={0.6}
+        cellColor="#b7c8cb"
+        sectionSize={2.5}
+        sectionThickness={1.15}
+        sectionColor="#8ea4a8"
+        fadeDistance={28}
+        fadeStrength={1.45}
+        infiniteGrid
+        side={THREE.DoubleSide}
+      />
+      {house}
+      <Compass northZ={model.params.width / 2000 + 1.7} />
       <OrbitControls
         makeDefault
         enableDamping
@@ -327,12 +395,16 @@ export function SceneView(props: {
   selectedId: string | null;
   exploded: boolean;
   resetToken: number;
+  facingDeg: number;
+  azimuthDeg: number;
+  altitudeDeg: number;
   onSelect: (id: string | null) => void;
 }) {
   const picked = useRef(0);
   return (
     <Canvas
-      dpr={[1, 1.6]}
+      shadows
+      dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       camera={{ position: props.model.camera, fov: 38, near: 0.08, far: 180 }}
       onPointerMissed={() => {
@@ -346,6 +418,9 @@ export function SceneView(props: {
         selectedId={props.selectedId}
         exploded={props.exploded}
         resetToken={props.resetToken}
+        facingDeg={props.facingDeg}
+        azimuthDeg={props.azimuthDeg}
+        altitudeDeg={props.altitudeDeg}
         onSelect={(id) => {
           picked.current = performance.now();
           props.onSelect(id);

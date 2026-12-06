@@ -185,7 +185,17 @@ input[type="range"] {
   color: #7a3e12;
   font-size: 0.88rem;
 }
-.exports { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.exports, .row-btns { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.win-list { display: grid; gap: 4px; margin: 8px 0; }
+.win-list button {
+  text-align: left;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font: inherit;
+}
+.win-list button.on { border-color: var(--pine); background: #f3faf6; }
 .fine { color: var(--muted); font-size: 0.84rem; margin: 0 0 8px; }
 
 .cut { border-top: 1px solid var(--line); padding: 8px 0; }

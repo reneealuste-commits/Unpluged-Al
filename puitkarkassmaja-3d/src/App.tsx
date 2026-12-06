@@ -5,7 +5,9 @@ import { downloadCsv } from "./export/download";
 import { DEFAULT_PARAMS } from "./model/constants";
 import { generateHouse } from "./model/generate";
 import { computeQuantities, identicalCount } from "./model/quantities";
+import { compassName, hourLabel, litFloorShare, solarPosition } from "./model/sun";
 import { LAYER_ORDER, type LayerId, type Params } from "./model/types";
+import type { PlacedWindow } from "./model/windows";
 
 const DEFAULT_LAYERS: Record<LayerId, boolean> = {
   vundament: true,
@@ -29,14 +31,29 @@ export function App() {
   const [resetToken, setResetToken] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [sun, setSun] = useState({ hour: 13, day: 172, facing: 180 });
+  const [edits, setEdits] = useState<PlacedWindow[] | null>(null);
+  const [windowId, setWindowId] = useState<string | null>(null);
 
-  const model = useMemo(() => generateHouse(params), [params]);
+  const model = useMemo(() => generateHouse(params, edits), [params, edits]);
+  const solar = useMemo(() => solarPosition(sun.day, sun.hour), [sun.day, sun.hour]);
+  const daylight = useMemo(
+    () => model.daylight.map((room) => ({ ...room, lit: litFloorShare(room.areaM2, room.windows, solar, sun.facing) })),
+    [model, solar, sun.facing],
+  );
   const report = useMemo(() => computeQuantities(model.members), [model]);
   const selected = model.members.find((member) => member.id === selectedId) ?? null;
 
   useEffect(() => {
     setSelectedId(null);
+    setWindowId(null);
   }, [params]);
+
+  useEffect(() => {
+    if (!windowId) return;
+    const member = model.members.find((item) => item.ref === windowId);
+    if (member) setSelectedId(member.id);
+  }, [model, windowId]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -52,6 +69,18 @@ export function App() {
 
   const wasteSafe = Math.min(30, Math.max(0, Number.isFinite(waste) ? waste : 0));
 
+  const editableNow = (): PlacedWindow[] => edits ?? model.windows.filter((win) => win.editable).map((win) => ({
+    id: win.id,
+    wall: win.wall,
+    floor: win.floor === "2" ? 2 : 1,
+    at: win.at,
+    width: win.widthMm,
+    height: win.heightMm,
+    sill: win.sillMm,
+    room: win.room,
+    role: win.role === "erker" || win.role === "viil" ? win.role : undefined,
+  }));
+
   return (
     <div className="app" data-members={model.stats.memberCount}>
       <div className="viewport">
@@ -61,13 +90,24 @@ export function App() {
           selectedId={selectedId}
           exploded={exploded}
           resetToken={resetToken}
-          onSelect={setSelectedId}
+          facingDeg={sun.facing}
+          azimuthDeg={solar.azimuthDeg}
+          altitudeDeg={solar.altitudeDeg}
+          onSelect={(id) => {
+            setSelectedId(id);
+            if (!id) {
+              setWindowId(null);
+              return;
+            }
+            const member = model.members.find((item) => item.id === id);
+            setWindowId(member?.ref ?? null);
+          }}
         />
         <div className="hud">
           <div className="hud-top">
             <div className="title-chip">
               <strong>Puitkarkassmaja</strong>
-              <span>Üks sõrm pöörab, kaks sõrme suumib ja nihutab.</span>
+              <span>Üks sõrm pöörab, kaks sõrme suumib ja nihutab. Päike {hourLabel(sun.hour)}, {Math.round(solar.altitudeDeg)}°, fassaad {compassName(sun.facing)}.</span>
             </div>
             <div className="hud-actions">
               <button type="button" className="btn" onClick={() => setResetToken((n) => n + 1)}>
@@ -119,8 +159,56 @@ export function App() {
         onParam={(key, value) => setParams((current) => ({ ...current, [key]: value }))}
         onFloor={(floor) => setParams((current) => ({ ...current, floor }))}
         onWaste={setWaste}
+        sun={sun}
+        solar={solar}
+        daylight={daylight}
+        windowId={windowId}
+        onSun={(patch) => setSun((current) => ({ ...current, ...patch }))}
+        onWindow={(id) => setWindowId(id)}
+        onWindowMove={(id, at) => {
+          setEdits(editableNow().map((win) => (win.id === id ? { ...win, at } : win)));
+          setWindowId(id);
+        }}
+        onWindowRemove={(id) => {
+          setEdits(editableNow().filter((win) => win.id !== id));
+          setWindowId(null);
+        }}
+        onWindowAdd={(wall, floor) => {
+          const list = editableNow();
+          const id = `w-uus-${wall}-${floor}-${list.length}`;
+          const span = wall === "ees" || wall === "taga" ? params.length : params.width;
+          const width = floor === 2 ? 800 : 1000;
+          const taken = list.filter((win) => win.wall === wall && win.floor === floor);
+          let at = 360;
+          for (let cursor = 280; cursor < span - width - 280; cursor += 120) {
+            const hits = taken.some((win) => cursor < win.at + win.width + 200 && cursor + width > win.at - 200);
+            if (!hits) {
+              at = cursor;
+              break;
+            }
+          }
+          const win: PlacedWindow = {
+            id,
+            wall,
+            floor,
+            at,
+            width,
+            height: floor === 2 ? 900 : 1100,
+            sill: floor === 2 ? 700 : 900,
+            room: "Uus aken",
+            role: floor === 2 ? "viil" : undefined,
+          };
+          setEdits([...list, win]);
+          setWindowId(id);
+        }}
+        onWindowsReset={() => {
+          setEdits(null);
+          setWindowId(null);
+        }}
         onSelect={(id) => {
           setSelectedId(id);
+          const member = model.members.find((item) => item.id === id);
+          if (member?.ref) setWindowId(member.ref);
           document.querySelector(".viewport")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
         onCsv={() => downloadCsv(model, report, wasteSafe)}

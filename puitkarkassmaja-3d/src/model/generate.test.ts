@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "./constants";
 import { generateHouse } from "./generate";
-import type { FloorType } from "./types";
 import { computeQuantities, withWaste } from "./quantities";
+import { solarPosition } from "./sun";
+import type { FloorType } from "./types";
+import type { PlacedWindow } from "./windows";
 
 const NAMES = [
   "Katusesarikad 50x150",
@@ -140,6 +142,35 @@ describe("generateHouse", () => {
     expect(model.windows.find((window) => window.room === "Vannituba")!.sillMm).toBeGreaterThan(1200);
     expect(model.members.some((member) => member.layer === "aknad" && member.note?.includes("ava"))).toBe(true);
     expect(model.members.some((member) => member.name === "Sillus 50x250")).toBe(true);
+  });
+
+  it("moves a window and keeps the sun in range for Tallinn", () => {
+    const june = Array.from({ length: 24 }, (_, hour) => solarPosition(172, hour).altitudeDeg);
+    const december = Array.from({ length: 24 }, (_, hour) => solarPosition(355, hour).altitudeDeg);
+    expect(Math.max(...june)).toBeGreaterThan(50);
+    expect(Math.max(...june)).toBeLessThan(57);
+    expect(Math.max(...december)).toBeGreaterThan(5);
+    expect(Math.max(...december)).toBeLessThan(10);
+    const noon = solarPosition(172, 13);
+    expect(noon.azimuthDeg).toBeGreaterThan(140);
+    expect(noon.azimuthDeg).toBeLessThan(220);
+    const edits: PlacedWindow[] = model.windows.filter((win) => win.editable).map((win) => ({
+      id: win.id,
+      wall: win.wall,
+      floor: win.floor === "2" ? 2 : 1,
+      at: win.id === "w-magamis" ? win.at + 400 : win.at,
+      width: win.widthMm,
+      height: win.heightMm,
+      sill: win.sillMm,
+      room: win.room,
+      role: win.role === "erker" || win.role === "viil" ? win.role : undefined,
+    }));
+    const moved = generateHouse(DEFAULT_PARAMS, edits);
+    const bedroom = moved.windows.find((win) => win.id === "w-magamis");
+    expect(bedroom!.at).toBeGreaterThan(model.windows.find((win) => win.id === "w-magamis")!.at);
+    const removed = generateHouse(DEFAULT_PARAMS, edits.filter((win) => win.id !== "w-vann"));
+    expect(removed.windows.some((win) => win.id === "w-vann")).toBe(false);
+    expect(removed.members.every((member) => member.boxes.every((box) => box.size.every((size) => size > 0)))).toBe(true);
   });
 
   it("rebuilds when the length changes", () => {

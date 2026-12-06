@@ -79,15 +79,15 @@ export function atticFinishMm(type: FloorType): number {
 export function floorAssumption(type: FloorType): string {
   switch (type) {
     case "laud":
-      return "Valitud põrand on laudpõrand talastikul: talade peal latt 25×50 ja põrandalaud 28×95. Talade all on laud 25×100.";
+      return "Valitud põrand on laudpõrand talastikul: talade peal latt 25×50 ja põrandalaud 28×95. Ahonen 1999 (lk 20) järgi on 600 mm talasammul laud vähemalt 28 mm. Talade all on laud 25×100 ja alumine ruum on eeldatud õhutatuna, mitte kinnise niiske õõnsusena.";
     case "parkett":
-      return "Valitud põrand on parkett ehk liimpuitpõrand: taladel OSB-aluspõrand 22 mm, õhuke põranda aluskate ja parkett 14 mm. Põrandalaudu 28×95 selle tüübi puhul ei ole.";
+      return "Valitud põrand on parkett ehk liimpuitpõrand: taladel OSB-aluspõrand 22 mm, õhuke põranda aluskate ja parkett 14 mm. 22 mm plaat on paksem kui Ahoneni vineeri miinimum 15 mm 600 mm sammul (lk 20). Põrandalaudu 28×95 selle tüübi puhul ei ole. Parketti märgruumi ei panda.";
     case "laminaat":
       return "Valitud põrand on ujuv laminaat: OSB 22 mm, niiskustõkkekile, 3 mm aluskate ja laminaat 8 mm. Laminaat ei ole talade külge naelutatud.";
     case "kork":
       return "Valitud põrand on korkpõrand: OSB 22 mm, aluskate ja korkkate 6 mm.";
     case "plaat":
-      return "Valitud põrand on keraamiline plaat: OSB 22 mm, niiskustõke, 40 mm tasandusvalu ja plaat 10 mm. Tasandusvalu on põranda pealiskiht, mitte vundament.";
+      return "Valitud põrand on keraamiline plaat kuivas ruumis: OSB 22 mm, niiskustõke, 40 mm tasandusvalu ja plaat 10 mm. Tasandusvalu on põranda pealiskiht, mitte vundament. Märgruumis on eraldi kaldpõrand ja veetõke plaadi all.";
   }
 }
 

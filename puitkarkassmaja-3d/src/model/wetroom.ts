@@ -46,90 +46,80 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
     boxes: [{ cx: (x0 + x1) / 2, cy: yFloor + 11, cz: (z0 + z1) / 2, sx: x1 - x0, sy: 22, sz: z1 - z0 }],
   });
 
-  const bands = [
-    { t: 36, z0, z1: z0 + (z1 - z0) * 0.34 },
-    { t: 24, z0: z0 + (z1 - z0) * 0.34, z1: z0 + (z1 - z0) * 0.67 },
-    { t: 14, z0: z0 + (z1 - z0) * 0.67, z1 },
-  ];
-  let y = yFloor + 22;
+  const depth = z1 - z0;
+  const shower = Math.min(900, Math.max(400, depth * 0.4));
+  const general = Math.max(200, depth - shower);
+  const dropGeneral = general / 100;
+  const dropShower = shower / 50;
+  const low = 18;
+  const high = low + dropGeneral + dropShower;
+  const bands: Array<{ z0: number; z1: number; t: number; shower: boolean }> = [];
+  for (let i = 0; i < 3; i++) {
+    const a = z0 + (general * i) / 3;
+    const c = z0 + (general * (i + 1)) / 3;
+    bands.push({ z0: a, z1: c, t: high - dropGeneral * ((i + 0.5) / 3), shower: false });
+  }
+  for (let i = 0; i < 2; i++) {
+    const a = z0 + general + (shower * i) / 2;
+    const c = i === 1 ? z1 : z0 + general + (shower * (i + 1)) / 2;
+    bands.push({ z0: a, z1: c, t: high - dropGeneral - dropShower * ((i + 0.5) / 2), shower: true });
+  }
+  let yTop = yFloor + 22;
   for (const band of bands) {
+    const t = Math.max(12, band.t);
     const area = ((x1 - x0) * (band.z1 - band.z0)) / 1e6;
+    const slopeNote = band.shower ? "dušiala kalle 1:50" : "põranda kalle 1:100";
     b.add({
       name: "Kaldevalu",
-      section: `${band.t} mm`,
+      section: `${Math.round(t)} mm`,
       color: C.screed,
       layer: "margruum",
       pile: "margruum",
       kind: "sheet",
       areaM2: area,
-      volumeM3: (area * band.t) / 1000,
-      note: `${note}, kalle trapi poole`,
-      boxes: [{ cx: (x0 + x1) / 2, cy: y + band.t / 2, cz: (band.z0 + band.z1) / 2, sx: x1 - x0 - 20, sy: band.t, sz: band.z1 - band.z0 }],
+      volumeM3: (area * t) / 1000,
+      note: `${note}, ${slopeNote}, trapi poole`,
+      boxes: [{ cx: (x0 + x1) / 2, cy: yFloor + 22 + t / 2, cz: (band.z0 + band.z1) / 2, sx: x1 - x0 - 20, sy: t, sz: band.z1 - band.z0 }],
     });
+    const top = yFloor + 22 + t;
+    yTop = Math.max(yTop, top);
+    const finish = (name: string, section: string, color: string, kind: "membrane" | "sheet", thick: number, lift: number, extra: string) => {
+      b.add({
+        name,
+        section,
+        color,
+        layer: "margruum",
+        pile: "margruum",
+        kind,
+        areaM2: area,
+        volumeM3: 0,
+        note: `${note}, ${extra}`,
+        boxes: [{ cx: (x0 + x1) / 2, cy: top + lift, cz: (band.z0 + band.z1) / 2, sx: x1 - x0 - 16, sy: thick, sz: Math.max(8, band.z1 - band.z0 - 4) }],
+      });
+    };
+    finish("Krunt", "1 kiht", "#efe6c9", "sheet", 2, 2, "põranda krunt enne veetõket");
+    finish("Hüdroisolatsioon", "kile", "#3d6f8f", "membrane", 3, 5, "põrand, esimene kiht, järgib kallet");
+    finish("Hüdroisolatsioon", "kile", "#4e86ab", "membrane", 3, 8, "põrand, teine kiht, järgib kallet");
+    finish("Plaadiliim", "C2, 3 mm", "#d9d3c8", "sheet", 3, 12, "põrand, vähemalt C2");
+    finish("Märgruumi plaat", "8 mm", "#f4f1ea", "sheet", 8, 18, "põrandaplaat, kate ei ole veetõke");
+    finish("Vuugitäide", "CG2", "#cfc8bc", "sheet", 2, 23, "põranda vuugid, klass CG2");
   }
-
-  const hydroFloor = y + 16;
-  b.add({
-    name: "Hüdroisolatsioon",
-    section: "kile",
-    color: "#3d6f8f",
-    layer: "margruum",
-    pile: "margruum",
-    kind: "membrane",
-    areaM2: floorArea,
-    volumeM3: 0,
-    note: `${note}, põrand, esimene kiht`,
-    boxes: [{ cx: (x0 + x1) / 2, cy: hydroFloor, cz: (z0 + z1) / 2, sx: x1 - x0, sy: 4, sz: z1 - z0 }],
-  });
-  b.add({
-    name: "Hüdroisolatsioon",
-    section: "kile",
-    color: "#4e86ab",
-    layer: "margruum",
-    pile: "margruum",
-    kind: "membrane",
-    areaM2: floorArea,
-    volumeM3: 0,
-    note: `${note}, põrand, teine kiht`,
-    boxes: [{ cx: (x0 + x1) / 2, cy: hydroFloor + 5, cz: (z0 + z1) / 2, sx: x1 - x0 - 10, sy: 4, sz: z1 - z0 - 10 }],
-  });
-  const tileY = hydroFloor + 16;
-  b.add({
-    name: "Plaadiliim",
-    section: "3 mm",
-    color: "#d9d3c8",
+  addPiece(b, {
+    name: "Künnis",
+    section: "40 mm",
+    color: "#d7c4a8",
     layer: "margruum",
     pile: "margruum",
     kind: "sheet",
-    areaM2: floorArea,
-    volumeM3: 0,
-    note: `${note}, põrand`,
-    boxes: [{ cx: (x0 + x1) / 2, cy: tileY, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 3, sz: z1 - z0 - 16 }],
+    note: `${note}, ukse all. Kõrgus on plaadi ja liimi mõõt, veetõke tõuseb künnise servale.`,
+    cx: (x0 + x1) / 2,
+    cy: yFloor + 22 + high + 8,
+    cz: z0 + 24,
+    sx: x1 - x0 - 20,
+    sy: Math.max(16, high + 14),
+    sz: 40,
   });
-  b.add({
-    name: "Märgruumi plaat",
-    section: "8 mm",
-    color: "#f4f1ea",
-    layer: "margruum",
-    pile: "margruum",
-    kind: "sheet",
-    areaM2: floorArea,
-    volumeM3: 0,
-    note: `${note}, põrandaplaat`,
-    boxes: [{ cx: (x0 + x1) / 2, cy: tileY + 6, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 8, sz: z1 - z0 - 16 }],
-  });
-  b.add({
-    name: "Vuugitäide",
-    section: "vuuk",
-    color: "#cfc8bc",
-    layer: "margruum",
-    pile: "margruum",
-    kind: "sheet",
-    areaM2: floorArea * 0.04,
-    volumeM3: 0,
-    note: `${note}, põranda vuugid`,
-    boxes: [{ cx: (x0 + x1) / 2, cy: tileY + 11, cz: (z0 + z1) / 2, sx: x1 - x0 - 16, sy: 2, sz: z1 - z0 - 16 }],
-  });
+  void yTop;
   sheet(b, "Plaadiliim", "3 mm", "sheet", "#d9d3c8", x0, x1, z0 + 28, yFloor, height - 40, "x", 3, `${note}, sein`);
   sheet(b, "Märgruumi plaat", "8 mm", "sheet", "#f7f4ee", x0, x1, z0 + 34, yFloor, height - 40, "x", 8, `${note}, seinaplaat`);
   addRun(b, {
@@ -139,7 +129,7 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
     layer: "margruum",
     pile: "margruum",
     kind: "sheet",
-    note: `${note}, põranda ja seina vuuk. Märjas ruumis silikoon, kuivas ruumis akrüül.`,
+    note: `${note}, seina ja põranda elastne vuuk. Silikoon ei ole veetõke; vee peab kinni hüdroisolatsioon plaadi all.`,
     axis: "x",
     from: x0 + 20,
     to: x1 - 20,
@@ -191,7 +181,7 @@ export function buildWetRoom(b: ModelBuilder, room: WetBox) {
     layer: "margruum",
     pile: "margruum",
     kind: "sheet",
-    note: `${note}, kinnitusäärik`,
+    note: `${note}, ääriktrapp nõrgumisvõimalusega. Plaadi alla sattunud vesi jõuab veetõkke pealt trappi.`,
     cx: drainX,
     cy: yFloor + 30,
     cz: drainZ,

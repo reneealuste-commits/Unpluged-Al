@@ -45,6 +45,17 @@ export type RoofCover = "kivi" | "plekk" | "bituumen";
 export type GroundLoop = "horisontaalne" | "vertikaalne";
 export type BatteryPlace = "kuur" | "maa";
 export type FoundationKind = "madal" | "sugav";
+export type GarageHeat = "kylm" | "soe";
+export type GarageFloor = "betoon" | "killustik";
+
+/** A non-load-bearing wall the user added. Millimetres, house axes. */
+export interface AddedWall {
+  id: string;
+  along: "x" | "z";
+  at: number;
+  from: number;
+  to: number;
+}
 
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
@@ -81,6 +92,14 @@ export interface Params {
   extraRoom: boolean;
   /** A second exterior door on the back wall, with its own framing. */
   showExtraDoor: boolean;
+  /** Unheated garage, or insulation in the garage walls. */
+  garageHeat: GarageHeat;
+  /** Garage floor: a concrete slab or a gravel bed. */
+  garageFloor: GarageFloor;
+  /** Interior wall ids the user has removed. */
+  removedWalls: string[];
+  /** Partitions the user has added. */
+  addedWalls: AddedWall[];
   /** Outer roof covering. The layers under it stay the same. */
   roofCover: RoofCover;
   /** Standard modules on the front slope, which faces south when the front faces south. */
@@ -246,6 +265,8 @@ export interface HouseModel {
     chimneyM: number;
     brackets: number;
   } | null;
+  /** Interior walls that can be removed or put back. */
+  interiorWalls: Array<{ id: string; label: string; bearing: boolean; present: boolean }>;
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

@@ -106,14 +106,12 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   buildBay(b, bay, lv);
   buildTerrace(b, L, W, lv);
   const esikWin = walls.windows.find((win) => win.id === "w-esik");
-  if (p.showBedroom) {
-    const bathEnd = Math.min(chase.x0 - 160, hallEnd + 1680);
-    const bathStart = Math.max(900, bathEnd - 1400);
-    buildBedroom(b, Math.max(bathStart + 800, bathEnd), W, lv.yFl1);
-  }
+  if (p.showBedroom) buildBedroom(b, L, walls.bath.x1, W, lv.yFl1);
   if (p.showVent) buildVent(b, L, W, lv.yCeil0);
   if (p.showOutlets) buildOutlets(b, L, W, lv.yFl1, yAttic, hallEnd);
-  if (p.showLayout || p.extraRoom) buildLayout(b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout);
+  if (p.showLayout || p.extraRoom) {
+    buildLayout(b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout, !p.removedWalls.includes("sein-kabinet"));
+  }
   const stove = p.showStove ? buildStove(b, L, W, lv.yFl1, roof.ridgeY, walls.bath) : null;
   if (p.showPlumbing) buildPlumbing(b, L, W, lv.yFl1, hallEnd, walls.bath);
   if (p.showStorage) buildStorage(b, L, W, lv.yFl1, lv.yFound0);
@@ -123,6 +121,8 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
       garage: p.showGarage,
       guest: p.showGuest,
       services: p.showServices,
+      garageHeat: p.garageHeat,
+      garageFloor: p.garageFloor,
     });
   }
   if (p.showSoil) buildSoil(b, L, W, lv.yFound0);
@@ -199,7 +199,27 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     permit: permitOf(L, W, Math.round(roof.ridgeY - lv.yFound0)),
     frame,
     stove,
+    interiorWalls: interiorWallList(p),
   };
+}
+
+function interiorWallList(p: Params): HouseModel["interiorWalls"] {
+  const gone = new Set(p.removedWalls);
+  const fixed = [
+    { id: "sein-kesk", label: "Keskmine sein", bearing: true },
+    { id: "sein-vann-v", label: "Vannitoa lääne sein", bearing: false },
+    { id: "sein-vann-i", label: "Vannitoa ida sein", bearing: false },
+    ...(p.extraRoom ? [{ id: "sein-kabinet", label: "Kabineti sein", bearing: false }] : []),
+  ];
+  return [
+    ...fixed.map((wall) => ({ ...wall, present: !gone.has(wall.id) })),
+    ...p.addedWalls.map((wall, index) => ({
+      id: wall.id,
+      label: `Lisasein ${index + 1}`,
+      bearing: false,
+      present: !gone.has(wall.id),
+    })),
+  ];
 }
 
 function upperStoreyFits(
@@ -492,6 +512,17 @@ function addFloor(
   return step;
 }
 
+function withRef(b: ModelBuilder, ref: string): ModelBuilder {
+  return {
+    get members() {
+      return b.members;
+    },
+    add(opts) {
+      b.add({ ...opts, ref: opts.ref ?? ref });
+    },
+  };
+}
+
 function addWalls(
   b: ModelBuilder,
   p: Params,
@@ -704,36 +735,62 @@ function addWalls(
         : null,
     ]),
   });
-  buildWall(b, {
-    ...common,
-    along: "x",
-    outer: mid - INT_D_MM / 2,
-    inward: 1,
-    a: 152,
-    b: L - 152,
-    name: "Pruss 45x95",
-    section: "50x100",
-    studD: INT_D_MM,
-    color: C.studIn,
-    layer: "seinad",
-    pile: "seinad",
-    kilePile: "seinad-kile",
-    exterior: false,
-    openings: present([
-      placeDoor(360, Math.min(hallEnd - 40, bath.x0), "Esikust magamistuppa"),
-      placeDoor(bath.x0 + 40, bath.x1 - 40, "Vannituppa"),
-      placeDoor(bath.x1 + 80, L - 240, "Tehnoruumi"),
-    ]),
-  });
-  for (const x of [bath.x0, bath.x1]) {
-    if (x < 500 || x > L - 500 || (x > chase.x0 - 40 && x < chase.x1 + 40)) continue;
-    buildWall(b, {
+  const gone = new Set(p.removedWalls);
+  if (!gone.has("sein-kesk")) {
+    buildWall(withRef(b, "sein-kesk"), {
+      ...common,
+      along: "x",
+      outer: mid - INT_D_MM / 2,
+      inward: 1,
+      a: 152,
+      b: L - 152,
+      name: "Pruss 45x95",
+      section: "50x100",
+      studD: INT_D_MM,
+      color: C.studIn,
+      layer: "seinad",
+      pile: "seinad",
+      kilePile: "seinad-kile",
+      exterior: false,
+      openings: present([
+        placeDoor(360, Math.min(hallEnd - 40, bath.x0), "Esikust tehnoruumi"),
+        placeDoor(bath.x0 + 40, bath.x1 - 40, "Vannituppa"),
+        placeDoor(bath.x1 + 80, L - 240, "Magamistuppa"),
+      ]),
+    });
+  }
+  const bathIds = ["sein-vann-v", "sein-vann-i"] as const;
+  [bath.x0, bath.x1].forEach((x, index) => {
+    const id = bathIds[index];
+    if (gone.has(id)) return;
+    if (x < 500 || x > L - 500 || (x > chase.x0 - 40 && x < chase.x1 + 40)) return;
+    buildWall(withRef(b, id), {
       ...common,
       along: "z",
       outer: x,
       inward: 1,
       a: mid + 40,
       b: W - 150,
+      name: "Pruss 45x95",
+      section: "50x100",
+      studD: INT_D_MM,
+      color: C.studIn,
+      layer: "seinad",
+      pile: "seinad",
+      kilePile: "seinad-kile",
+      exterior: false,
+      openings: [],
+    });
+  });
+  for (const wall of p.addedWalls) {
+    if (gone.has(wall.id)) continue;
+    buildWall(withRef(b, wall.id), {
+      ...common,
+      along: wall.along,
+      outer: wall.at,
+      inward: 1,
+      a: wall.from,
+      b: wall.to,
       name: "Pruss 45x95",
       section: "50x100",
       studD: INT_D_MM,
@@ -754,21 +811,21 @@ function roomName(wall: WallId, floor: 1 | 2, at: number, width: number, hallEnd
   if (floor === 2) return wall === "vasak" ? "Esik" : "Magamistuba";
   if (wall === "ees") return mid < hallEnd ? "Esik" : "Elutuba";
   if (wall === "taga") {
-    if (mid < bath.x0) return "Magamistuba";
-    if (mid > bath.x1) return "Tehnoruum";
+    if (mid < bath.x0) return "Tehnoruum";
+    if (mid > bath.x1) return "Magamistuba";
     return "Vannituba";
   }
-  if (wall === "vasak") return mid < W / 2 ? "Esik" : "Magamistuba";
-  return mid < W / 2 ? "Elutuba" : "Tehnoruum";
+  if (wall === "vasak") return mid < W / 2 ? "Esik" : "Tehnoruum";
+  return mid < W / 2 ? "Elutuba" : "Magamistuba";
 }
 
 function daylightRooms(L: number, W: number, mid: number, hallEnd: number, bath: { x0: number; x1: number }, placed: PlacedWindow[]): DaylightRoom[] {
   const rooms: Array<DaylightRoom & { x0: number; x1: number; z0: number; z1: number }> = [
     { name: "Esik", floor: "1", areaM2: 0, windows: [], x0: 150, x1: hallEnd, z0: 0, z1: mid },
     { name: "Elutuba", floor: "1", areaM2: 0, windows: [], x0: hallEnd, x1: L - 150, z0: 0, z1: mid },
-    { name: "Magamistuba", floor: "1", areaM2: 0, windows: [], x0: 180, x1: bath.x0, z0: mid, z1: W },
+    { name: "Tehnoruum", floor: "1", areaM2: 0, windows: [], x0: 180, x1: bath.x0, z0: mid, z1: W },
     { name: "Vannituba", floor: "1", areaM2: 0, windows: [], x0: bath.x0, x1: bath.x1, z0: mid, z1: W },
-    { name: "Tehnoruum", floor: "1", areaM2: 0, windows: [], x0: bath.x1, x1: L - 150, z0: mid, z1: W },
+    { name: "Magamistuba", floor: "1", areaM2: 0, windows: [], x0: bath.x1, x1: L - 150, z0: mid, z1: W },
     { name: "Esik", floor: "2", areaM2: 0, windows: [], x0: 200, x1: hallEnd, z0: 400, z1: W - 400 },
     { name: "Magamistuba", floor: "2", areaM2: 0, windows: [], x0: hallEnd, x1: L - 280, z0: 400, z1: W - 400 },
   ];

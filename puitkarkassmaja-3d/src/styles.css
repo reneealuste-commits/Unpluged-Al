@@ -17,6 +17,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
+html, body { overflow: hidden; overscroll-behavior: none; }
 body { background: var(--bg); color: var(--ink); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -25,12 +26,76 @@ button { cursor: pointer; }
 .app {
   height: 100%;
   min-height: 100%;
-  display: grid;
-  grid-template-rows: minmax(300px, 64dvh) minmax(0, 1fr);
+  min-height: 100dvh;
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
 }
+.topbar {
+  position: absolute;
+  z-index: 4;
+  top: env(safe-area-inset-top);
+  left: 8px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.topbar .permit, .topbar .btn { pointer-events: auto; }
+.topbar .permit { flex: 1; min-width: 0; }
+.topbar .permit small { display: none; }
+.sheet {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 30px rgba(28, 48, 48, 0.16);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet.snap-peek { height: 120px; }
+.sheet.snap-half { height: min(46dvh, 420px); }
+.sheet.snap-full { height: calc(100dvh - 64px - env(safe-area-inset-top)); }
+.sheet-handle {
+  flex: none;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.sheet-handle span {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: #c9c0b4;
+}
+.sheet-body { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.mode-switch { display: flex; gap: 8px; padding: 0 16px 8px; }
+.mode-switch .btn { flex: 1; min-height: 44px; }
+.sel-dock {
+  position: absolute;
+  z-index: 3;
+  left: 8px;
+  right: 8px;
+  bottom: calc(min(46dvh, 420px) + 8px);
+  max-height: 24dvh;
+  overflow: auto;
+}
+.app.snap-peek .sel-dock { bottom: 128px; }
+.app.snap-full .sel-dock { display: none; }
 
 .viewport {
-  position: relative;
+  position: absolute;
+  inset: 0;
   min-height: 0;
   background:
     radial-gradient(1200px 500px at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
@@ -40,17 +105,18 @@ button { cursor: pointer; }
 
 .compass-hud {
   position: absolute;
-  left: 12px;
-  bottom: 78px;
+  left: 8px;
+  top: calc(64px + env(safe-area-inset-top));
   z-index: 3;
-  width: 96px;
+  width: 72px;
   pointer-events: none;
   text-align: center;
 }
+.app.snap-full .compass-hud { display: none; }
 .compass-hud small { display: block; margin-top: 4px; color: var(--ink); font-size: 0.72rem; background: rgba(251, 248, 243, 0.9); border-radius: 8px; padding: 2px 4px; }
 .rose {
-  width: 88px;
-  height: 88px;
+  width: 64px;
+  height: 64px;
   margin: 0 auto;
   border-radius: 50%;
   border: 2px solid #1e3d34;
@@ -143,7 +209,8 @@ button { cursor: pointer; }
   border: 1px solid rgba(26, 36, 34, 0.08);
   background: rgba(255, 255, 255, 0.9);
   border-radius: 999px;
-  padding: 7px 11px;
+  padding: 8px 12px;
+  min-height: 44px;
   font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
@@ -155,6 +222,7 @@ button { cursor: pointer; }
   background: white;
   border-radius: 999px;
   padding: 8px 12px;
+  min-height: 44px;
   font-weight: 600;
 }
 .btn.primary { background: var(--pine); color: white; border-color: transparent; }
@@ -182,10 +250,10 @@ button { cursor: pointer; }
 }
 
 .panel {
-  overflow: auto;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  padding: 18px 16px 40px;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  padding: 4px 16px 28px;
 }
 .panel-intro h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.03em; }
 .panel-intro p { margin: 0; color: var(--muted); }
@@ -199,12 +267,15 @@ button { cursor: pointer; }
 .choice {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   background: white;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 8px 10px;
+  min-height: 44px;
 }
+.fold { margin-top: 8px; }
+.fold summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
 .choice.on { border-color: var(--pine); background: #f3faf6; }
 .permit {
   display: flex;
@@ -311,26 +382,46 @@ td small { display: block; color: var(--muted); }
 
 @media (min-width: 980px) {
   .app {
-    grid-template-columns: minmax(0, 1fr) 420px;
-    grid-template-rows: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-top: 0;
   }
-  .panel { border-top: 0; border-left: 1px solid var(--line); padding: 22px 20px 48px; }
+  .topbar {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    grid-column: 1;
+    padding: 10px 12px 0;
+  }
+  .viewport { position: relative; inset: auto; grid-column: 1; grid-row: 2; }
+  .sheet, .sheet.snap-peek, .sheet.snap-half, .sheet.snap-full, .sheet.snap-side {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-left: 1px solid var(--line);
+  }
+  .sheet-handle { display: none; }
+  .sel-dock { right: auto; width: min(320px, 40%); bottom: 16px; }
+  .compass-hud { top: 12px; width: 88px; }
+  .rose { width: 80px; height: 80px; }
   .stats { grid-template-columns: 1fr 1fr 1fr; }
 }
 
-@media (max-width: 979px) {
-  .viewport { position: sticky; top: 0; z-index: 2; height: 62dvh; }
-  .hud { padding: 8px; gap: 6px; }
-  .hud-top, .hud-bottom { flex-direction: column; align-items: stretch; }
-  .title-chip { max-width: none; padding: 8px 10px; }
-  .title-chip span { font-size: 0.78rem; }
-  .hud-actions { justify-content: flex-start; }
-  .sel, .hint { max-width: none; width: auto; }
-  .chips { width: 100%; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .sheet.snap-peek { height: 72px; }
+  .sheet.snap-half { height: 54dvh; }
+  .compass-hud { display: none; }
+  .topbar .permit span { display: none; }
 }
 
 @media print {
-  .viewport, .hud, .exports, .toast { display: none !important; }
-  .app { display: block; height: auto; }
-  .panel { overflow: visible; border: 0; background: white; }
+  .viewport, .topbar, .sheet-handle, .exports, .toast, .compass-hud { display: none !important; }
+  .app { display: block; height: auto; overflow: visible; }
+  .sheet, .sheet-body, .panel { position: static; height: auto; overflow: visible; box-shadow: none; }
 }

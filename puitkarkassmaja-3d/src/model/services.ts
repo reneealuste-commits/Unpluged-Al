@@ -15,7 +15,7 @@ export function buildPlumbing(
   const y = yFloor + 90;
   const bathX = (bath.x0 + bath.x1) / 2;
   const bathZ = (mid + W) / 2;
-  const techX = Math.min(L - 550, Math.max(bath.x1 + 400, L - 900));
+  const techX = Math.max(480, Math.min(bath.x0 - 280, 1200));
   const kitchenX = Math.min(L - 1600, Math.max(hallEnd + 800, L * 0.58));
   const kitchenZ = mid - 320;
   const spineZ = bathZ;
@@ -200,73 +200,7 @@ export function buildStorage(b: ModelBuilder, L: number, W: number, yFloor: numb
     sy: 28,
     sz: d,
   });
-  for (const [px, pz] of [
-    [x - w / 2 + 40, z - d / 2 + 40],
-    [x + w / 2 - 40, z - d / 2 + 40],
-    [x - w / 2 + 40, z + d / 2 - 40],
-    [x + w / 2 - 40, z + d / 2 - 40],
-  ] as const) {
-    addPiece(b, {
-      name: "Kuuripost",
-      section: "95x95",
-      color: "#6a5038",
-      layer: "terrass",
-      pile: "terrass",
-      kind: "timber",
-      note: "Tööriistakuuri nurk",
-      cx: px,
-      cy: y0 + h / 2,
-      cz: pz,
-      sx: 95,
-      sy: h,
-      sz: 95,
-    });
-  }
-  addPiece(b, {
-    name: "Kuurilaud",
-    section: "21 mm",
-    color: "#efe6d6",
-    layer: "terrass",
-    pile: "terrass",
-    kind: "sheet",
-    note: "Kuurisein. Uks on lahtine ava esiküljel.",
-    cx: x,
-    cy: y0 + h / 2,
-    cz: z + d / 2,
-    sx: w,
-    sy: h,
-    sz: 21,
-  });
-  addPiece(b, {
-    name: "Kuurilaud",
-    section: "21 mm",
-    color: "#efe6d6",
-    layer: "terrass",
-    pile: "terrass",
-    kind: "sheet",
-    note: "Kuurisein",
-    cx: x,
-    cy: y0 + h / 2,
-    cz: z - d / 2,
-    sx: w,
-    sy: h,
-    sz: 21,
-  });
-  addPiece(b, {
-    name: "Kuurikatus",
-    section: "laud",
-    color: "#8e98a1",
-    layer: "terrass",
-    pile: "terrass",
-    kind: "sheet",
-    note: "Ühepoolne odav kate. Kalle on joonisel lame.",
-    cx: x,
-    cy: y0 + h + 30,
-    cz: z,
-    sx: w + 160,
-    sy: 24,
-    sz: d + 160,
-  });
+  timberFrame(b, "Kuuri", "Eraldi väike puitkuur tööriistadele, majast eemal paremal.", x, z, w, d, h, y0, "Kuurikatus");
   addPiece(b, {
     name: "Töölaud",
     section: "laud",
@@ -634,7 +568,8 @@ export function buildSmart(b: ModelBuilder, L: number, W: number, yFloor: number
   });
 }
 
-function hut(
+/** Studs, plates and rafters for a small outbuilding. Same 600 mm stud logic as the house. */
+function timberFrame(
   b: ModelBuilder,
   name: string,
   note: string,
@@ -644,26 +579,62 @@ function hut(
   d: number,
   h: number,
   y0: number,
+  roofName: string,
 ) {
+  const x0 = x - w / 2;
+  const x1 = x + w / 2;
+  const z0 = z - d / 2;
+  const z1 = z + d / 2;
+  const plate = 45;
+  const timber = (piece: string, section: string, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => {
+    addPiece(b, {
+      name: piece,
+      section,
+      color: "#e7d7b4",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "timber",
+      note,
+      cx, cy, cz, sx, sy, sz,
+    });
+  };
+  timber(`${name} vöö`, "45x145", x, y0 + plate / 2, z0 + plate / 2, w, plate, plate);
+  timber(`${name} vöö`, "45x145", x, y0 + plate / 2, z1 - plate / 2, w, plate, plate);
+  timber(`${name} vöö`, "45x145", x0 + plate / 2, y0 + plate / 2, z, plate, plate, d - plate * 2);
+  timber(`${name} vöö`, "45x145", x1 - plate / 2, y0 + plate / 2, z, plate, plate, d - plate * 2);
+  timber(`${name} vöö`, "45x145", x, y0 + h - plate / 2, z0 + plate / 2, w, plate, plate);
+  timber(`${name} vöö`, "45x145", x, y0 + h - plate / 2, z1 - plate / 2, w, plate, plate);
+  timber(`${name} vöö`, "45x145", x0 + plate / 2, y0 + h - plate / 2, z, plate, plate, d - plate * 2);
+  timber(`${name} vöö`, "45x145", x1 - plate / 2, y0 + h - plate / 2, z, plate, plate, d - plate * 2);
+  const corners: Array<[number, number]> = [[x0 + 40, z0 + 40], [x1 - 40, z0 + 40], [x0 + 40, z1 - 40], [x1 - 40, z1 - 40]];
+  for (const [px, pz] of corners) {
+    timber(`${name} post`, "45x145", px, y0 + h / 2, pz, 45, h - plate * 2, 45);
+  }
+  const between = (length: number) => Math.max(0, Math.floor(length / 600) - 1);
+  for (let i = 1; i <= between(w); i++) {
+    const px = x0 + (w * i) / (between(w) + 1);
+    timber(`${name} post`, "45x145", px, y0 + h / 2, z0 + 40, 45, h - plate * 2, 45);
+    timber(`${name} post`, "45x145", px, y0 + h / 2, z1 - 40, 45, h - plate * 2, 45);
+  }
+  for (let i = 1; i <= between(d); i++) {
+    const pz = z0 + (d * i) / (between(d) + 1);
+    timber(`${name} post`, "45x145", x0 + 40, y0 + h / 2, pz, 45, h - plate * 2, 45);
+    timber(`${name} post`, "45x145", x1 - 40, y0 + h / 2, pz, 45, h - plate * 2, 45);
+  }
+  const rafters = Math.max(2, Math.round(w / 900));
+  for (let i = 0; i <= rafters; i++) {
+    const px = x0 + (w * i) / rafters;
+    timber(`${name} sarikas`, "45x145", px, y0 + h + 70, z, 45, 145, d + 120);
+  }
   addPiece(b, {
-    name,
-    section: "45x145",
-    color: "#e7d7b4",
-    layer: "terrass",
-    pile: "terrass",
-    kind: "timber",
-    note,
-    cx: x, cy: y0 + h / 2, cz: z, sx: w, sy: h, sz: d,
-  });
-  addPiece(b, {
-    name: `${name} katus`,
+    name: roofName,
     section: "katus",
     color: "#8d4038",
     layer: "terrass",
     pile: "terrass",
     kind: "sheet",
     note,
-    cx: x, cy: y0 + h + 40, cz: z, sx: w + 200, sy: 40, sz: d + 200,
+    cx: x, cy: y0 + h + 150, cz: z, sx: w + 200, sy: 40, sz: d + 200,
   });
 }
 
@@ -673,24 +644,52 @@ export function buildPlot(
   L: number,
   W: number,
   yGround: number,
-  which: { sauna: boolean; garage: boolean; guest: boolean; services: boolean },
+  which: { sauna: boolean; garage: boolean; guest: boolean; services: boolean; garageHeat: "kylm" | "soe"; garageFloor: "betoon" | "killustik" },
 ) {
   const y0 = yGround + 40;
   if (which.sauna) {
-    hut(b, "Saun", "Eraldi saun krundil. Keris ja lava on märgid, mitte projekt.", -2800, W * 0.55, 2400, 3000, 2300, y0);
+    timberFrame(b, "Sauna", "Eraldi saun krundil. Keris ja lava on märgid, mitte projekt.", -2800, W * 0.55, 2400, 3000, 2300, y0, "Sauna katus");
   }
   if (which.garage) {
-    hut(b, "Garaaž", "Kahe auto garaaž, kütmata, betoonpõrand. Töölaud ja rehvirest on sees.", L + 4200, 1400, 6000, 5500, 2600, y0);
-    addPiece(b, {
-      name: "Garaaži põrand",
-      section: "betoon",
-      color: "#b7b8b4",
-      layer: "terrass",
-      pile: "terrass",
-      kind: "concrete",
-      note: "Kütmata garaaži betoonpõrand.",
-      cx: L + 4200, cy: y0 + 40, cz: 1400, sx: 5600, sy: 80, sz: 5100,
-    });
+    timberFrame(b, "Garaaži", "Kahe auto garaaž. Töölaud ja rehvirest on sees.", L + 4200, 1400, 6000, 5500, 2600, y0, "Garaaži katus");
+    if (which.garageFloor === "killustik") {
+      b.add({
+        name: "Garaaži killustik",
+        section: "200 mm",
+        color: "#c4bfb4",
+        layer: "terrass",
+        pile: "terrass",
+        kind: "sheet",
+        volumeM3: (5600 * 5100 * 200) / 1e9,
+        note: "Garaaži killustikpõrand.",
+        boxes: [{ cx: L + 4200, cy: y0 + 40, cz: 1400, sx: 5600, sy: 80, sz: 5100 }],
+      });
+    } else {
+      addPiece(b, {
+        name: "Garaaži põrand",
+        section: "betoon",
+        color: "#b7b8b4",
+        layer: "terrass",
+        pile: "terrass",
+        kind: "concrete",
+        note: "Garaaži betoonpõrand.",
+        cx: L + 4200, cy: y0 + 40, cz: 1400, sx: 5600, sy: 80, sz: 5100,
+      });
+    }
+    if (which.garageHeat === "soe") {
+      const insul = (2 * (6000 + 5500) * 2600 * 145) / 1e9;
+      b.add({
+        name: "Garaaži soojustus",
+        section: "145 mm",
+        color: "#ffe08a",
+        layer: "terrass",
+        pile: "terrass",
+        kind: "insulation",
+        volumeM3: insul,
+        note: "Köetava garaaži seinasoojustus.",
+        boxes: [{ cx: L + 4200, cy: y0 + 1300, cz: 1400, sx: 5600, sy: 40, sz: 5100 }],
+      });
+    }
     addPiece(b, {
       name: "Töölaud",
       section: "laud",
@@ -713,7 +712,7 @@ export function buildPlot(
     });
   }
   if (which.guest) {
-    hut(b, "Külalistetuba", "Eraldi sissepääsuga külalistetuba. Parkimiskoht on killustikust.", -2600, -1800, 3600, 3000, 2400, y0);
+    timberFrame(b, "Külalise", "Eraldi sissepääsuga külalistetuba. Parkimiskoht on killustikust.", -2600, -1800, 3600, 3000, 2400, y0, "Külalise katus");
     addPiece(b, {
       name: "Külaliste parkla",
       section: "killustik",

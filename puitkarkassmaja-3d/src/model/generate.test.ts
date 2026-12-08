@@ -182,8 +182,30 @@ describe("generateHouse", () => {
     expect(store.members.some((member) => member.name === "Panipaiga riiul")).toBe(true);
     expect(store.members.some((member) => member.name === "Kuurikatus")).toBe(true);
     const plot = generateHouse({ ...DEFAULT_PARAMS, showSauna: true, showGarage: true, showServices: true });
-    expect(plot.members.some((member) => member.name === "Saun")).toBe(true);
-    expect(plot.members.some((member) => member.name === "Garaaž")).toBe(true);
+    expect(plot.members.some((member) => member.name === "Sauna post")).toBe(true);
+    expect(plot.members.some((member) => member.name === "Garaaži post")).toBe(true);
+    expect(plot.members.some((member) => member.name === "Garaaži sarikas")).toBe(true);
+    const warm = generateHouse({ ...DEFAULT_PARAMS, showGarage: true, garageHeat: "soe", garageFloor: "killustik" });
+    expect(warm.members.some((member) => member.name === "Garaaži soojustus")).toBe(true);
+    expect(warm.members.some((member) => member.name === "Garaaži killustik")).toBe(true);
+    expect(warm.members.some((member) => member.name === "Garaaži põrand")).toBe(false);
+    const shed = generateHouse({ ...DEFAULT_PARAMS, showStorage: true });
+    expect(shed.members.some((member) => member.name === "Kuuri post")).toBe(true);
+    expect(shed.members.some((member) => member.name === "Kuuri sarikas")).toBe(true);
+    const guest = generateHouse({ ...DEFAULT_PARAMS, showGuest: true });
+    expect(guest.members.some((member) => member.name === "Külalise post")).toBe(true);
+    const open = generateHouse({ ...DEFAULT_PARAMS, removedWalls: ["sein-kesk"] });
+    expect(open.members.some((member) => member.ref === "sein-kesk")).toBe(false);
+    expect(open.interiorWalls.find((wall) => wall.id === "sein-kesk")?.bearing).toBe(true);
+    expect(open.interiorWalls.find((wall) => wall.id === "sein-kesk")?.present).toBe(false);
+    const added = generateHouse({
+      ...DEFAULT_PARAMS,
+      addedWalls: [{ id: "sein-lisa-1", along: "z", at: 2500, from: 2200, to: 3800 }],
+    });
+    expect(added.members.some((member) => member.ref === "sein-lisa-1")).toBe(true);
+    const morning = model.windows.find((window) => window.id === "w-magamis-ida");
+    expect(morning?.wall).toBe("parem");
+    expect(morning?.room).toBe("Magamistuba");
     expect(plot.members.some((member) => member.name === "Septik")).toBe(true);
     expect(plot.members.find((member) => member.name === "Kraavi killustik")!.volumeM3).toBeGreaterThan(0.5);
     expect(plot.members.find((member) => member.name === "Drenaažitoru")!.lengthMm ?? 0).toBeGreaterThan(10000);

@@ -12,6 +12,7 @@ interface Piece {
   treated?: boolean;
   note?: string;
   areaM2?: number;
+  ref?: string;
   cx: number;
   cy: number;
   cz: number;
@@ -32,6 +33,7 @@ export function addPiece(b: ModelBuilder, o: Piece) {
     treated: o.treated,
     note: o.note,
     areaM2: o.areaM2,
+    ref: o.ref,
     boxes: [{ cx: o.cx, cy: o.cy, cz: o.cz, sx: o.sx, sy: o.sy, sz: o.sz, rot: o.rot }],
   };
   b.add(opts);

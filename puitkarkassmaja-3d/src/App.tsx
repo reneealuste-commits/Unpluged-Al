@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nf1, nf2 } from "./format";
 import { Panel, SelectionCard } from "./components/Panel";
 import { SceneView } from "./components/Scene";
@@ -6,8 +6,8 @@ import { downloadCsv } from "./export/download";
 import { DEFAULT_PARAMS } from "./model/constants";
 import { generateHouse } from "./model/generate";
 import { computeQuantities, identicalCount } from "./model/quantities";
-import { compassName, hourLabel, litFloorShare, solarPosition } from "./model/sun";
-import { LAYER_ORDER, type JointFocus, type LayerId, type Params } from "./model/types";
+import { compassName, litFloorShare, solarPosition } from "./model/sun";
+import type { JointFocus, LayerId, Params } from "./model/types";
 import type { PlacedWindow } from "./model/windows";
 
 const DEFAULT_LAYERS: Record<LayerId, boolean> = {
@@ -36,6 +36,10 @@ export function App() {
   const [edits, setEdits] = useState<PlacedWindow[] | null>(null);
   const [windowId, setWindowId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [mode, setMode] = useState<"lihtne" | "tapsem">("lihtne");
+  const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
+  const [undo, setUndo] = useState<Params | null>(null);
+  const narrow = useNarrow();
 
   const model = useMemo(() => generateHouse(params, edits), [params, edits]);
   const solar = useMemo(() => solarPosition(sun.day, sun.hour), [sun.day, sun.hour]);
@@ -84,8 +88,19 @@ export function App() {
     role: win.role === "erker" || win.role === "viil" ? win.role : undefined,
   }));
 
+  const wallHit = model.interiorWalls.find((wall) => wall.id === selected?.ref);
   return (
-    <div className="app" data-members={model.stats.memberCount}>
+    <div className={`app snap-${narrow ? snap : "side"}`} data-members={model.stats.memberCount}>
+      <header className="topbar">
+        <div className={`permit ${model.permit.level}`} aria-label="Ehitusluba">
+          <strong>{model.permit.title}</strong>
+          <span>{nf1.format(model.permit.footprintM2)} m² · {nf2.format(model.permit.heightMm / 1000)} m</span>
+        </div>
+        <button type="button" className="btn" onClick={() => { setFocusId(null); setResetToken((n) => n + 1); }}>Vaade</button>
+        {mode === "tapsem" ? (
+          <button type="button" className="btn" aria-pressed={exploded} onClick={() => setExploded((value) => !value)}>Plahvatus</button>
+        ) : null}
+      </header>
       <div className="viewport">
         <SceneView
           model={model}
@@ -97,6 +112,7 @@ export function App() {
           azimuthDeg={solar.azimuthDeg}
           altitudeDeg={solar.altitudeDeg}
           focus={focus}
+          lite={narrow}
           onSelect={(id) => {
             setSelectedId(id);
             if (!id) {
@@ -104,7 +120,11 @@ export function App() {
               return;
             }
             const member = model.members.find((item) => item.id === id);
-            setWindowId(member?.ref ?? null);
+            setWindowId(member?.ref?.startsWith("w-") ? member.ref : null);
+            if (member?.ref?.startsWith("sein-")) {
+              setMode("tapsem");
+              setSnap("half");
+            }
           }}
         />
         <div className="compass-hud" aria-label="Kompass">
@@ -118,58 +138,23 @@ export function App() {
           </div>
           <small>Põhi · päike {compassName(solar.azimuthDeg)}</small>
         </div>
-        <div className="hud">
-          <div className="hud-top">
-            <div className="title-chip">
-              <strong>Puitkarkassmaja</strong>
-              <span>Üks sõrm pöörab, kaks sõrme suumib ja nihutab. Päike {hourLabel(sun.hour)}, {Math.round(solar.altitudeDeg)}°, fassaad {compassName(sun.facing)}.</span>
-            </div>
-            <div className={`permit ${model.permit.level}`} aria-label="Ehitusluba">
-              <strong>{model.permit.title}</strong>
-              <span>{nf1.format(model.permit.footprintM2)} m² · {nf2.format(model.permit.heightMm / 1000)} m</span>
-              <small>{model.permit.detail}</small>
-            </div>
-            <div className="hud-actions">
-              <button type="button" className="btn" onClick={() => { setFocusId(null); setResetToken((n) => n + 1); }}>
-                Lähtesta vaade
-              </button>
-              <button
-                type="button"
-                className="btn"
-                aria-pressed={exploded}
-                onClick={() => setExploded((value) => !value)}
-              >
-                Plahvatusvaade
-              </button>
-            </div>
+        {selected ? (
+          <div className="sel-dock">
+            <SelectionCard
+              member={selected}
+              count={identicalCount(model.members, selected)}
+              bearing={wallHit?.bearing}
+              onRemoveWall={wallHit?.present ? () => setParams(removeWall(wallHit.id)) : undefined}
+              onClear={() => setSelectedId(null)}
+            />
           </div>
-          <div className="hud-bottom">
-            {selected ? (
-              <SelectionCard
-                member={selected}
-                count={identicalCount(model.members, selected)}
-                onClear={() => setSelectedId(null)}
-              />
-            ) : (
-              <p className="hint">Vaade on läbipaistev sõrestik. Vali detail või lülita kihte.</p>
-            )}
-            <div className="chips" role="toolbar" aria-label="Kihid">
-              {LAYER_ORDER.map((layer) => (
-                <button
-                  key={layer.id}
-                  type="button"
-                  className={layers[layer.id] ? "chip on" : "chip"}
-                  aria-pressed={layers[layer.id]}
-                  title={layer.label}
-                  onClick={() => setLayers((current) => ({ ...current, [layer.id]: !current[layer.id] }))}
-                >
-                  {layer.short}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        ) : null}
       </div>
+      <ControlSheet snap={narrow ? snap : "side"} onSnap={setSnap}>
+        <div className="mode-switch" role="tablist" aria-label="Vaade">
+          <button type="button" className={mode === "lihtne" ? "btn primary" : "btn"} onClick={() => setMode("lihtne")}>Lihtne</button>
+          <button type="button" className={mode === "tapsem" ? "btn primary" : "btn"} onClick={() => { setMode("tapsem"); if (narrow) setSnap("half"); }}>Täpsem</button>
+        </div>
       <Panel
         model={model}
         report={report}
@@ -235,6 +220,28 @@ export function App() {
         onLayout={(value) => setParams((current) => ({ ...current, showLayout: value }))}
         onExtraRoom={(value) => setParams((current) => ({ ...current, extraRoom: value, showLayout: value ? true : current.showLayout }))}
         onExtraDoor={(value) => setParams((current) => ({ ...current, showExtraDoor: value }))}
+        simple={mode === "lihtne"}
+        canUndo={undo != null}
+        onUndo={() => {
+          if (!undo) return;
+          setParams(undo);
+          setUndo(null);
+        }}
+        onLife={(patch) => {
+          setUndo(params);
+          setParams((current) => ({ ...current, ...patch }));
+        }}
+        onGarageHeat={(garageHeat) => setParams((current) => ({ ...current, garageHeat }))}
+        onGarageFloor={(garageFloor) => setParams((current) => ({ ...current, garageFloor }))}
+        onRemoveWall={(id) => setParams(removeWall(id))}
+        onRestoreWall={(id) => setParams((current) => ({ ...current, removedWalls: current.removedWalls.filter((item) => item !== id) }))}
+        onRestoreWalls={() => setParams((current) => ({ ...current, removedWalls: [], addedWalls: [] }))}
+        onAddWall={(at) => setParams((current) => ({
+          ...current,
+          addedWalls: [...current.addedWalls, { id: `sein-lisa-${current.addedWalls.length + 1}`, along: "z", at, from: current.width / 2 + 80, to: current.width - 160 }],
+        }))}
+        layers={layers}
+        onToggleLayer={(id) => setLayers((current) => ({ ...current, [id]: !current[id] }))}
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
@@ -265,8 +272,11 @@ export function App() {
         onSelect={(id) => {
           setSelectedId(id);
           const member = model.members.find((item) => item.id === id);
-          if (member?.ref) setWindowId(member.ref);
-          document.querySelector(".viewport")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (member?.ref?.startsWith("w-")) setWindowId(member.ref);
+          if (member?.ref?.startsWith("sein-")) {
+            setMode("tapsem");
+            setSnap("half");
+          }
         }}
         onCsv={() => downloadCsv(model, report, wasteSafe)}
         onPdf={() => {
@@ -278,7 +288,66 @@ export function App() {
             .finally(() => setBusy(false));
         }}
       />
+      </ControlSheet>
       {pdfError ? <p className="toast">{pdfError}</p> : null}
     </div>
+  );
+}
+
+function removeWall(id: string) {
+  return (current: Params): Params => ({
+    ...current,
+    removedWalls: current.removedWalls.includes(id) ? current.removedWalls : [...current.removedWalls, id],
+  });
+}
+
+function useNarrow() {
+  const query = "(max-width: 979px)";
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const apply = () => setNarrow(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+  return narrow;
+}
+
+function ControlSheet({ snap, onSnap, children }: { snap: "peek" | "half" | "full" | "side"; onSnap: (snap: "peek" | "half" | "full") => void; children: ReactNode }) {
+  const startY = useRef(0);
+  const moved = useRef(false);
+  const order = ["peek", "half", "full"] as const;
+  return (
+    <section className={`sheet snap-${snap}`} aria-label="Juhtpaneel">
+      <button
+        type="button"
+        className="sheet-handle"
+        aria-label="Ava või sulge juhtpaneel"
+        onPointerDown={(event) => {
+          startY.current = event.clientY;
+          moved.current = false;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={(event) => {
+          const dy = event.clientY - startY.current;
+          if (Math.abs(dy) < 18 || snap === "side") return;
+          moved.current = true;
+          const index = order.indexOf(snap);
+          onSnap(order[Math.min(2, Math.max(0, index + (dy < 0 ? 1 : -1)))]);
+        }}
+        onClick={() => {
+          if (moved.current || snap === "side") {
+            moved.current = false;
+            return;
+          }
+          const index = order.indexOf(snap);
+          onSnap(order[(index + 1) % order.length]);
+        }}
+      >
+        <span />
+      </button>
+      <div className="sheet-body">{children}</div>
+    </section>
   );
 }

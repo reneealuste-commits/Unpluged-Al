@@ -287,7 +287,7 @@ function CameraRig({
   return null;
 }
 
-function SunLight({ azimuth, altitude, radius }: { azimuth: number; altitude: number; radius: number }) {
+function SunLight({ azimuth, altitude, radius, mapSize }: { azimuth: number; altitude: number; radius: number; mapSize: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const az = (azimuth * Math.PI) / 180;
   const alt = (Math.max(altitude, 1) * Math.PI) / 180;
@@ -319,7 +319,7 @@ function SunLight({ azimuth, altitude, radius }: { azimuth: number; altitude: nu
       position={[x, Math.max(y, 4), z]}
       intensity={altitude > 0 ? 3.1 : 0}
       castShadow={altitude > 0}
-      shadow-mapSize={[4096, 4096]}
+      shadow-mapSize={[mapSize, mapSize]}
       shadow-bias={-0.00015}
       shadow-normalBias={0.012}
     />
@@ -377,6 +377,7 @@ function World({
   altitudeDeg,
   focus,
   onSelect,
+  mapSize,
 }: {
   model: HouseModel;
   layers: Record<LayerId, boolean>;
@@ -388,6 +389,7 @@ function World({
   altitudeDeg: number;
   focus: JointFocus | null;
   onSelect: (id: string) => void;
+  mapSize: number;
 }) {
   const draw = useDraw(model, layers, selectedId, focus);
   const look = focus
@@ -425,7 +427,7 @@ function World({
       <color attach="background" args={[night ? "#1b242c" : altitudeDeg < 10 ? "#f3d3ae" : "#d5e3e4"]} />
       <hemisphereLight args={[night ? "#9eb0c4" : "#f4f1ea", night ? "#1c2430" : "#b7a48a", night ? 0.12 : 0.16]} />
       <ambientLight intensity={night ? 0.035 : 0.045} />
-      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.max(16, Math.hypot(model.params.length, model.params.width) / 2000 + 8)} />
+      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.max(16, Math.hypot(model.params.length, model.params.width) / 2000 + 8)} mapSize={mapSize} />
       {focus?.id === "wetfloor" ? (
         <pointLight position={yawPoint(focus.eye, facingDeg)} intensity={3.2} distance={7} decay={2} color="#fff4e4" />
       ) : null}
@@ -488,12 +490,13 @@ export function SceneView(props: {
   altitudeDeg: number;
   focus: JointFocus | null;
   onSelect: (id: string | null) => void;
+  lite: boolean;
 }) {
   const picked = useRef(0);
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
+      dpr={props.lite ? [1, 1.5] : [1, 2]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       camera={{ position: props.model.camera, fov: 38, near: 0.08, far: 180 }}
       onPointerMissed={() => {
@@ -511,6 +514,7 @@ export function SceneView(props: {
         azimuthDeg={props.azimuthDeg}
         altitudeDeg={props.altitudeDeg}
         focus={props.focus}
+        mapSize={props.lite ? 1024 : 2048}
         onSelect={(id) => {
           picked.current = performance.now();
           props.onSelect(id);

@@ -1,5 +1,5 @@
 import { chooseFrame } from "./spacing";
-import type { BatteryPlace, FloorType, FoundationKind, GroundLoop, Params, RoofCover } from "./types";
+import type { AddedWall, BatteryPlace, FloorType, FoundationKind, GroundLoop, Params, RoofCover } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 5000,
@@ -21,6 +21,10 @@ export const DEFAULT_PARAMS: Params = {
   showLayout: false,
   extraRoom: false,
   showExtraDoor: false,
+  garageHeat: "kylm",
+  garageFloor: "betoon",
+  removedWalls: [],
+  addedWalls: [],
   roofCover: "kivi",
   showSolar: false,
   showStove: false,
@@ -118,6 +122,29 @@ export const C = {
   post: "#6a5038",
 };
 
+function cleanIds(ids: string[] | undefined): string[] {
+  if (!Array.isArray(ids)) return [];
+  return ids.filter((id) => typeof id === "string" && id.startsWith("sein-")).slice(0, 24);
+}
+
+function cleanWalls(list: AddedWall[] | undefined, length: number, width: number): AddedWall[] {
+  if (!Array.isArray(list)) return [];
+  const out: AddedWall[] = [];
+  for (const wall of list) {
+    if (!wall || (wall.along !== "x" && wall.along !== "z")) continue;
+    const id = String(wall.id ?? "");
+    if (!id.startsWith("sein-")) continue;
+    const span = wall.along === "z" ? width : length;
+    const cross = wall.along === "z" ? length : width;
+    const from = Math.max(80, Math.min(Number(wall.from) || 80, span - 500));
+    const to = Math.max(from + 400, Math.min(Number(wall.to) || span, span - 80));
+    const at = Math.max(180, Math.min(Number(wall.at) || cross / 2, cross - 180));
+    out.push({ id: id.slice(0, 40), along: wall.along, at, from, to });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
 export function clampParams(p: Params): Params {
   const n = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(Number.isFinite(v) ? v : a)));
   const width = n(p.width, LIMITS.width[0], LIMITS.width[1]);
@@ -143,6 +170,10 @@ export function clampParams(p: Params): Params {
     showLayout: Boolean(p.showLayout),
     extraRoom: Boolean(p.extraRoom),
     showExtraDoor: Boolean(p.showExtraDoor),
+    garageHeat: p.garageHeat === "soe" ? "soe" : "kylm",
+    garageFloor: p.garageFloor === "killustik" ? "killustik" : "betoon",
+    removedWalls: cleanIds(p.removedWalls),
+    addedWalls: cleanWalls(p.addedWalls, n(p.length, LIMITS.length[0], LIMITS.length[1]), width),
     roofCover: ROOF_COVERS.includes(p.roofCover) ? p.roofCover : "kivi",
     showSolar: Boolean(p.showSolar),
     showStove: Boolean(p.showStove),

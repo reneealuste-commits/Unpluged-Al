@@ -7,7 +7,8 @@ import { FLOOR_CHOICES } from "../model/floorFinish";
 import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import type { BatteryPlace, DaylightRoom, FloorType, FoundationKind, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
+import { appliedSummary, lifePatch, type LifeInput } from "../model/life";
+import { LAYER_ORDER, type BatteryPlace, type DaylightRoom, type FloorType, type FoundationKind, type GarageFloor, type GarageHeat, type GroundLoop, type HouseModel, type LayerId, type Member, type Params, type RoofCover, type WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -41,6 +42,18 @@ interface PanelProps {
   onLayout: (value: boolean) => void;
   onExtraRoom: (value: boolean) => void;
   onExtraDoor: (value: boolean) => void;
+  simple: boolean;
+  canUndo: boolean;
+  onUndo: () => void;
+  onLife: (patch: Partial<Params>) => void;
+  onGarageHeat: (value: GarageHeat) => void;
+  onGarageFloor: (value: GarageFloor) => void;
+  onRemoveWall: (id: string) => void;
+  onRestoreWall: (id: string) => void;
+  onRestoreWalls: () => void;
+  onAddWall: (at: number) => void;
+  layers: Record<LayerId, boolean>;
+  onToggleLayer: (id: LayerId) => void;
   onSolar: (value: boolean) => void;
   onStove: (value: boolean) => void;
   onSlope: (value: boolean) => void;
@@ -68,12 +81,37 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, simple, canUndo, onUndo, onLife, onGarageHeat, onGarageFloor, onRemoveWall, onRestoreWall, onRestoreWalls, onAddWall, layers, onToggleLayer, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
+  if (simple) {
+    return (
+      <aside className="panel">
+        <header className="panel-intro">
+          <h1>Maja</h1>
+          <p>Kolm mõõtu ja eluolu. Ülejäänu on Täpsem all.</p>
+        </header>
+        <section className="block">
+          <div className="fields">
+            <Slider label="Maja pikkus" unit="mm" value={params.length} min={LIMITS.length[0]} max={LIMITS.length[1]} step={100} onChange={(v) => onParam("length", v)} />
+            <Slider label="Maja laius" unit="mm" value={params.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={100} onChange={(v) => onParam("width", v)} />
+            <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
+          </div>
+        </section>
+        <LifePanel compact canUndo={canUndo} onUndo={onUndo} onLife={onLife} params={params} />
+      </aside>
+    );
+  }
   return (
     <aside className="panel">
       <header className="panel-intro">
         <p className="eyebrow">Karkass ja kogused</p>
+        <div className="chips" role="toolbar" aria-label="Kihid">
+          {LAYER_ORDER.map((layer) => (
+            <button key={layer.id} type="button" className={layers[layer.id] ? "chip on" : "chip"} aria-pressed={layers[layer.id]} onClick={() => onToggleLayer(layer.id)}>
+              {layer.short}
+            </button>
+          ))}
+        </div>
         <h1>Puitkarkassmaja</h1>
         <p>
           Puitkarkass. Vaikemaja mahub ehitusloata mõõtu. Suurema saad liuguritest. Puuduta detaili, et näha ristlõiget.
@@ -200,7 +238,8 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <input type="checkbox" checked={params.showExtraDoor} onChange={(event) => onExtraDoor(event.target.checked)} />
           <span>Tagauks<small>Teine välisuks tagaseinas, oma sillusega.</small></span>
         </label>
-        <LifePanel />
+        <LifePanel canUndo={canUndo} onUndo={onUndo} onLife={onLife} params={params} />
+        <WallEditor model={model} onRemoveWall={onRemoveWall} onRestoreWall={onRestoreWall} onRestoreWalls={onRestoreWalls} onAddWall={onAddWall} />
         <label className={params.showStove ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showStove} onChange={(event) => onStove(event.target.checked)} />
           <span>
@@ -241,8 +280,28 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         </label>
         <label className={params.showGarage ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showGarage} onChange={(event) => onGarage(event.target.checked)} />
-          <span>Garaaž<small>Kaks autot, kütmata, betoonpõrand, töölaud ja rehvirest.</small></span>
+          <span>Garaaž<small>Kaks autot, töölaud ja rehvirest.</small></span>
         </label>
+        {params.showGarage ? (
+          <div className="choices">
+            <label className={params.garageHeat === "kylm" ? "choice on" : "choice"}>
+              <input type="radio" name="garage-heat" checked={params.garageHeat === "kylm"} onChange={() => onGarageHeat("kylm")} />
+              <span>Kütmata<small>Ilma seinasoojustuseta.</small></span>
+            </label>
+            <label className={params.garageHeat === "soe" ? "choice on" : "choice"}>
+              <input type="radio" name="garage-heat" checked={params.garageHeat === "soe"} onChange={() => onGarageHeat("soe")} />
+              <span>Köetav<small>145 mm soojustust seintes.</small></span>
+            </label>
+            <label className={params.garageFloor === "betoon" ? "choice on" : "choice"}>
+              <input type="radio" name="garage-floor" checked={params.garageFloor === "betoon"} onChange={() => onGarageFloor("betoon")} />
+              <span>Betoonpõrand<small>Plaat garaaži all.</small></span>
+            </label>
+            <label className={params.garageFloor === "killustik" ? "choice on" : "choice"}>
+              <input type="radio" name="garage-floor" checked={params.garageFloor === "killustik"} onChange={() => onGarageFloor("killustik")} />
+              <span>Killustikpõrand<small>200 mm killustikku.</small></span>
+            </label>
+          </div>
+        ) : null}
         <label className={params.showGuest ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showGuest} onChange={(event) => onGuest(event.target.checked)} />
           <span>Külalistetuba<small>Oma uks ja üks parkimiskoht.</small></span>
@@ -530,48 +589,92 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
   );
 }
 
-function LifePanel() {
+function LifePanel({ compact, canUndo, onUndo, onLife, params }: { compact?: boolean; canUndo: boolean; onUndo: () => void; onLife: (patch: Partial<Params>) => void; params: Params }) {
   const [age, setAge] = useState(32);
   const [stuff, setStuff] = useState(2);
   const [cars, setCars] = useState(1);
   const [kids, setKids] = useState(0);
-  const set = (next: { age: number; stuff: number; cars: number; kids: number }) => {
+  const [preset, setPreset] = useState<LifeInput["preset"]>();
+  const commit = (next: LifeInput) => {
     setAge(next.age);
     setStuff(next.stuff);
     setCars(next.cars);
     setKids(next.kids);
+    setPreset(next.preset);
+    onLife(lifePatch(next));
   };
-  const bedrooms = 1 + Math.ceil(kids / 2);
-  const lines = [
-    kids === 0 ? "Magamistube: 1." : `Magamistube: ${bedrooms}. Sellel majal on üks magamistuba — lülita sisse Lisa kabinet ja vajadusel külalistetuba.`,
-    stuff >= 3 ? "Asju on palju: lülita sisse panipaik ja tööriistakuur." : "Asju on vähe: kuur ei ole vajalik.",
-    cars >= 2 ? "Autosid on kaks: lülita sisse garaaž." : cars === 1 ? "Üks auto: piisab ühest parkimiskohast, garaaž on valik." : "Autot ei ole: parkimiskohta ei ole vaja.",
-    age >= 65 ? "Vanus 65 või rohkem: hoia plaan ühekordne ja trepp väljas. Tagauks ja külalistetuba on eraldi sissepääs." : "Trepp mahub ainult suuremale majale. Vaikemaja on ühekordne.",
-    age < 40 && kids === 0 ? "Kaugtöö või noor paar: kabinet elutoa otsas on töönurk." : "",
-  ].filter(Boolean);
+  const current = { age, stuff, cars, kids, preset };
+  const sliders = (
+    <div className="fields">
+      <Slider label="Vanus" unit="a" value={age} min={18} max={90} step={1} onChange={(value) => commit({ ...current, age: value, preset: undefined })} />
+      <Slider label="Asjade hulk" unit="/ 5" value={stuff} min={1} max={5} step={1} onChange={(value) => commit({ ...current, stuff: value, preset: undefined })} />
+      <Slider label="Autod" unit="tk" value={cars} min={0} max={3} step={1} onChange={(value) => commit({ ...current, cars: value, preset: undefined })} />
+      <Slider label="Lapsed" unit="tk" value={kids} min={0} max={4} step={1} onChange={(value) => commit({ ...current, kids: value, preset: undefined })} />
+    </div>
+  );
   return (
     <section className="block">
       <h2>Eluolu</h2>
       <div className="choices">
-        <button type="button" className="choice" onClick={() => set({ age: 28, stuff: 2, cars: 1, kids: 0 })}>
-          <span>Noor paar<small>Üks magamistuba, vähe asju, üks auto.</small></span>
+        <button type="button" className="choice" onClick={() => commit({ age: 28, stuff: 2, cars: 1, kids: 0, preset: "paar" })}>
+          <span>Noor paar<small>Väike maja, üks magamistuba, üks auto.</small></span>
         </button>
-        <button type="button" className="choice" onClick={() => set({ age: 36, stuff: 4, cars: 2, kids: 2 })}>
-          <span>Pere, 2 last<small>Rohkem tube, panipaik ja garaaž.</small></span>
+        <button type="button" className="choice" onClick={() => commit({ age: 36, stuff: 4, cars: 2, kids: 2, preset: "pere" })}>
+          <span>Pere, 2 last<small>Teine korrus, saun ja garaaž.</small></span>
         </button>
-        <button type="button" className="choice" onClick={() => set({ age: 68, stuff: 3, cars: 1, kids: 0 })}>
-          <span>Pensionär või kaugtöö<small>Ühekordne plaan, külaline, ligipääs.</small></span>
+        <button type="button" className="choice" onClick={() => commit({ age: 68, stuff: 3, cars: 1, kids: 0, preset: "pension" })}>
+          <span>Pensionär või kaugtöö<small>Ühekordne, külaline, tagauks.</small></span>
         </button>
+      </div>
+      {compact ? <details className="fold"><summary>Täpsusta eluolu</summary>{sliders}</details> : sliders}
+      <ul className="fine">
+        {appliedSummary(params).map((line) => <li key={line}>{line}</li>)}
+      </ul>
+      <button type="button" className="btn" disabled={!canUndo} onClick={onUndo}>Võta tagasi</button>
+    </section>
+  );
+}
+
+function WallEditor({
+  model,
+  onRemoveWall,
+  onRestoreWall,
+  onRestoreWalls,
+  onAddWall,
+}: {
+  model: HouseModel;
+  onRemoveWall: (id: string) => void;
+  onRestoreWall: (id: string) => void;
+  onRestoreWalls: () => void;
+  onAddWall: (at: number) => void;
+}) {
+  const [at, setAt] = useState(2500);
+  return (
+    <section className="block">
+      <h2>Vaheseinad</h2>
+      <p className="fine">Puuduta seina mudelis või vali siit. Kandesein on märgitud. Taasta algne paneb kõik tagasi.</p>
+      <div className="choices">
+        {model.interiorWalls.map((wall) => (
+          <div key={wall.id} className={wall.present ? "choice on" : "choice"}>
+            <span>
+              {wall.label}
+              {wall.bearing ? <small>Kandesein. Talad toetuvad sellele.</small> : <small>Vahesein.</small>}
+            </span>
+            {wall.present ? (
+              <button type="button" className="btn" onClick={() => onRemoveWall(wall.id)}>Eemalda</button>
+            ) : (
+              <button type="button" className="btn" onClick={() => onRestoreWall(wall.id)}>Taasta</button>
+            )}
+          </div>
+        ))}
       </div>
       <div className="fields">
-        <Slider label="Vanus" unit="a" value={age} min={18} max={90} step={1} onChange={setAge} />
-        <Slider label="Asjade hulk" unit="/ 5" value={stuff} min={1} max={5} step={1} onChange={setStuff} />
-        <Slider label="Autod" unit="tk" value={cars} min={0} max={3} step={1} onChange={setCars} />
-        <Slider label="Lapsed" unit="tk" value={kids} min={0} max={4} step={1} onChange={setKids} />
+        <Slider label="Uue seina koht" unit="mm" value={at} min={800} max={Math.max(1200, model.params.length - 800)} step={100} onChange={setAt} />
       </div>
-      <ul className="fine">
-        {lines.map((line) => <li key={line}>{line}</li>)}
-      </ul>
+      <div className="row-btns">
+        <button type="button" className="btn" onClick={() => onAddWall(at)}>Lisa vahesein</button>
+        <button type="button" className="btn" onClick={onRestoreWalls}>Taasta algne</button>
+      </div>
     </section>
   );
 }
@@ -620,10 +723,14 @@ export function SelectionCard({
   member,
   count,
   onClear,
+  bearing,
+  onRemoveWall,
 }: {
   member: Member;
   count: number;
   onClear: () => void;
+  bearing?: boolean;
+  onRemoveWall?: () => void;
 }) {
   return (
     <article className="sel" aria-live="polite">
@@ -659,6 +766,8 @@ export function SelectionCard({
       </dl>
       {member.note ? <p className="sel-note">{member.note}</p> : null}
       {whyLine(member.name) ? <p className="sel-note">{whyLine(member.name)}</p> : null}
+      {bearing ? <p className="sel-note">Kandesein. Talad toetuvad sellele.</p> : null}
+      {onRemoveWall ? <button type="button" className="btn" onClick={onRemoveWall}>Eemalda sein</button> : null}
       <button type="button" className="btn tiny" onClick={onClear}>Tühista valik</button>
     </article>
   );

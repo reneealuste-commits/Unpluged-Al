@@ -2,11 +2,12 @@ import type { ModelBuilder } from "./builder";
 import { addPiece, addRun } from "./pieces";
 
 /** Simple bed and wardrobe in the ground-floor bedroom, against the back wall. */
-export function buildBedroom(b: ModelBuilder, bath0: number, W: number, yFloor: number) {
-  const x0 = 420;
-  const x1 = Math.max(x0 + 1400, Math.min(bath0 - 180, 2600));
+export function buildBedroom(b: ModelBuilder, L: number, bath1: number, W: number, yFloor: number) {
+  const x0 = Math.min(L - 1900, Math.max(bath1 + 180, L * 0.62));
+  const x1 = L - 200;
+  const bedW = Math.max(900, Math.min(1600, x1 - x0 - 80));
   const z1 = W - 160;
-  const z0 = z1 - 2100;
+  const z0 = z1 - Math.min(2100, Math.max(900, W / 2 - 200));
   addPiece(b, {
     name: "Voodiraam",
     section: "90x200",
@@ -15,10 +16,10 @@ export function buildBedroom(b: ModelBuilder, bath0: number, W: number, yFloor: 
     pile: "korrus",
     kind: "sheet",
     note: "Magamistoa voodi, selg tagaseina poole",
-    cx: (x0 + x0 + 1600) / 2,
+    cx: x0 + bedW / 2,
     cy: yFloor + 180,
     cz: (z0 + 400 + z1 - 200) / 2,
-    sx: 1600,
+    sx: bedW,
     sy: 280,
     sz: Math.max(900, z1 - z0 - 600),
   });
@@ -30,10 +31,10 @@ export function buildBedroom(b: ModelBuilder, bath0: number, W: number, yFloor: 
     pile: "korrus",
     kind: "sheet",
     note: "Magamistoa madrats",
-    cx: x0 + 800,
+    cx: x0 + bedW / 2,
     cy: yFloor + 340,
     cz: z0 + 400 + Math.max(900, z1 - z0 - 600) / 2,
-    sx: 1500,
+    sx: bedW - 100,
     sy: 180,
     sz: Math.max(800, z1 - z0 - 700),
   });
@@ -122,9 +123,9 @@ export function buildOutlets(b: ModelBuilder, L: number, W: number, yFloor: numb
   const spots: Array<[number, number, number, string]> = [
     [700, yFloor, 180, "Esik, 1. korrus"],
     [Math.min(L - 800, hallEnd + 1200), yFloor, 180, "Elutuba, 1. korrus"],
-    [1100, yFloor, W - 180, "Magamistuba, 1. korrus"],
+    [L - 900, yFloor, W - 180, "Magamistuba, 1. korrus"],
     [Math.min(L - 1600, hallEnd + 800), yFloor, W - 180, "Vannituba, 1. korrus"],
-    [L - 700, yFloor, W * 0.72, "Tehnoruum, 1. korrus"],
+    [900, yFloor, W - 180, "Tehnoruum, 1. korrus"],
     [800, yAttic, W * 0.5, "Esik, 2. korrus"],
     [L - 900, yAttic, W * 0.5, "Magamistuba, 2. korrus"],
   ];
@@ -167,6 +168,7 @@ export function buildLayout(
   bath: { x0: number; x1: number },
   extra: boolean,
   patches: boolean,
+  studyWall = true,
 ) {
   const mid = W / 2;
   const split = Math.min(L - 1800, hallEnd + 1800);
@@ -174,9 +176,9 @@ export function buildLayout(
   const rooms: Array<[string, number, number, number, number]> = [
     ["Esik", 180, hallEnd - 40, 160, mid - 40],
     ["Elutuba", hallEnd + 40, livingEnd - 40, 160, mid - 40],
-    ["Magamistuba", 180, bath.x0 - 40, mid + 40, W - 160],
+    ["Tehnoruum", 180, bath.x0 - 40, mid + 40, W - 160],
     ["Vannituba", bath.x0 + 40, bath.x1 - 40, mid + 40, W - 160],
-    ["Tehnoruum", bath.x1 + 40, L - 180, mid + 40, W - 160],
+    ["Magamistuba", bath.x1 + 40, L - 180, mid + 40, W - 160],
   ];
   if (extra && livingEnd < L - 400) {
     rooms.push(["Kabinet", livingEnd + 40, L - 180, 160, mid - 40]);
@@ -200,7 +202,7 @@ export function buildLayout(
       sz: z1 - z0,
     });
   }
-  if (extra && livingEnd < L - 400) {
+  if (extra && studyWall && livingEnd < L - 400) {
     addPiece(b, {
       name: "Kabineti vahesein",
       section: "45x95",
@@ -208,6 +210,7 @@ export function buildLayout(
       layer: "seinad",
       pile: "seinad",
       note: "Lisatud ruum elutoa otsas. Uks on avatud paigutus, mitte eraldi leng.",
+      ref: "sein-kabinet",
       cx: livingEnd,
       cy: yFloor + Math.min(2200, wallHeight - 200) / 2,
       cz: mid / 2,

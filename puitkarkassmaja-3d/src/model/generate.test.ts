@@ -181,6 +181,10 @@ describe("generateHouse", () => {
     const store = generateHouse({ ...DEFAULT_PARAMS, showStorage: true });
     expect(store.members.some((member) => member.name === "Panipaiga riiul")).toBe(true);
     expect(store.members.some((member) => member.name === "Kuurikatus")).toBe(true);
+    const plot = generateHouse({ ...DEFAULT_PARAMS, showSauna: true, showGarage: true, showServices: true });
+    expect(plot.members.some((member) => member.name === "Saun")).toBe(true);
+    expect(plot.members.some((member) => member.name === "Garaaž")).toBe(true);
+    expect(plot.members.some((member) => member.name === "Septik")).toBe(true);
     const soil = generateHouse({ ...DEFAULT_PARAMS, showSoil: true });
     expect(soil.members.some((member) => member.name === "Mullakiht")).toBe(true);
     expect(soil.members.some((member) => member.name === "Liiv või moreen")).toBe(true);

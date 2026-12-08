@@ -17,7 +17,7 @@ import {
   STUD_T_MM,
 } from "./constants";
 import { buildBedroom, buildLayout, buildOutlets, buildStove, buildVent } from "./fittings";
-import { buildGroundHeat, buildPlumbing, buildSmart, buildSoil, buildStorage, buildWell } from "./services";
+import { buildGroundHeat, buildPlot, buildPlumbing, buildSmart, buildSoil, buildStorage, buildWell } from "./services";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
@@ -117,6 +117,14 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const stove = p.showStove ? buildStove(b, L, W, lv.yFl1, roof.ridgeY, walls.bath) : null;
   if (p.showPlumbing) buildPlumbing(b, L, W, lv.yFl1, hallEnd, walls.bath);
   if (p.showStorage) buildStorage(b, L, W, lv.yFl1, lv.yFound0);
+  if (p.showSauna || p.showGarage || p.showGuest || p.showServices) {
+    buildPlot(b, L, W, lv.yFound0, {
+      sauna: p.showSauna,
+      garage: p.showGarage,
+      guest: p.showGuest,
+      services: p.showServices,
+    });
+  }
   if (p.showSoil) buildSoil(b, L, W, lv.yFound0);
   if (p.showWell) buildWell(b, L, W, lv.yFound0);
   if (p.showGroundHeat) buildGroundHeat(b, L, W, lv.yFound0, p.groundLoop);

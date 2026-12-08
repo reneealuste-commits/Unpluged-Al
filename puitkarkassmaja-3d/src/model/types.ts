@@ -91,6 +91,11 @@ export interface Params {
   showPlumbing: boolean;
   /** A shelf indoors and a separate timber tool shed. */
   showStorage: boolean;
+  showSauna: boolean;
+  showGarage: boolean;
+  showGuest: boolean;
+  /** Pipes, a septic tank and a stormwater well under the plot. */
+  showServices: boolean;
   /** Typical soil layers, gravel and a drainage pipe under and around the house. */
   showSoil: boolean;
   /** A groundwater sheet and a drilled well. */

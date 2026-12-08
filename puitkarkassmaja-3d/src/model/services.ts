@@ -633,3 +633,154 @@ export function buildSmart(b: ModelBuilder, L: number, W: number, yFloor: number
     sz: 125,
   });
 }
+
+function hut(
+  b: ModelBuilder,
+  name: string,
+  note: string,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  h: number,
+  y0: number,
+) {
+  addPiece(b, {
+    name,
+    section: "45x145",
+    color: "#e7d7b4",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "timber",
+    note,
+    cx: x, cy: y0 + h / 2, cz: z, sx: w, sy: h, sz: d,
+  });
+  addPiece(b, {
+    name: `${name} katus`,
+    section: "katus",
+    color: "#8d4038",
+    layer: "terrass",
+    pile: "terrass",
+    kind: "sheet",
+    note,
+    cx: x, cy: y0 + h + 40, cz: z, sx: w + 200, sy: 40, sz: d + 200,
+  });
+}
+
+/** Extra buildings on the plot. Each is a simple frame that casts a shadow. */
+export function buildPlot(
+  b: ModelBuilder,
+  L: number,
+  W: number,
+  yGround: number,
+  which: { sauna: boolean; garage: boolean; guest: boolean; services: boolean },
+) {
+  const y0 = yGround + 40;
+  if (which.sauna) {
+    hut(b, "Saun", "Eraldi saun krundil. Keris ja lava on märgid, mitte projekt.", -2800, W * 0.55, 2400, 3000, 2300, y0);
+  }
+  if (which.garage) {
+    hut(b, "Garaaž", "Kahe auto garaaž, kütmata, betoonpõrand. Töölaud ja rehvirest on sees.", L + 4200, 1400, 6000, 5500, 2600, y0);
+    addPiece(b, {
+      name: "Garaaži põrand",
+      section: "betoon",
+      color: "#b7b8b4",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "concrete",
+      note: "Kütmata garaaži betoonpõrand.",
+      cx: L + 4200, cy: y0 + 40, cz: 1400, sx: 5600, sy: 80, sz: 5100,
+    });
+    addPiece(b, {
+      name: "Töölaud",
+      section: "laud",
+      color: "#a67c52",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "timber",
+      note: "Garaaži töölaud.",
+      cx: L + 1800, cy: y0 + 800, cz: 3200, sx: 1600, sy: 40, sz: 600,
+    });
+    addPiece(b, {
+      name: "Rehvirest",
+      section: "rest",
+      color: "#6a5038",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "timber",
+      note: "Koht neljale rehvile.",
+      cx: L + 6400, cy: y0 + 900, cz: 3200, sx: 400, sy: 1400, sz: 1200,
+    });
+  }
+  if (which.guest) {
+    hut(b, "Külalistetuba", "Eraldi sissepääsuga külalistetuba. Parkimiskoht on killustikust.", -2600, -1800, 3600, 3000, 2400, y0);
+    addPiece(b, {
+      name: "Külaliste parkla",
+      section: "killustik",
+      color: "#c4bfb4",
+      layer: "terrass",
+      pile: "terrass",
+      kind: "sheet",
+      note: "Üks külaliste parkimiskoht.",
+      cx: -2600, cy: y0, cz: -3600, sx: 2800, sy: 40, sz: 5000,
+    });
+  }
+  if (which.services) {
+    addPiece(b, {
+      name: "Septik",
+      section: "mahuti",
+      color: "#6d7c86",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Omapuhasti või septik. Ühendus võib olla ka ühiskanalisatsioon.",
+      cx: L * 0.3, cy: yGround - 1400, cz: W + 2200, sx: 1600, sy: 1200, sz: 1600,
+    });
+    addRun(b, {
+      name: "Kanalisatsioonitoru",
+      section: "Ø110",
+      color: "#5c6468",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Maja ja sauna äravool. Külmumissügavus või soojustatud toru.",
+      axis: "z",
+      from: W,
+      to: W + 2200,
+      cx: L * 0.3,
+      cy: yGround - 900,
+      cz: 0,
+      sx: 110,
+      sy: 110,
+      sz: 1,
+    });
+    addRun(b, {
+      name: "Veetoru",
+      section: "Ø32",
+      color: "#7ea8c4",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Vesi kaevust või trassist. Paigaldus allapoole külma või soojustatult.",
+      axis: "x",
+      from: -1200,
+      to: L * 0.2,
+      cx: 0,
+      cy: yGround - 1100,
+      cz: W * 0.4,
+      sx: 1,
+      sy: 40,
+      sz: 40,
+    });
+    addPiece(b, {
+      name: "Sadeveekaev",
+      section: "kaev",
+      color: "#4a5560",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Sadevee kogumine. Drenaaž talla ümber on vundamendi juures.",
+      cx: L + 800, cy: yGround - 800, cz: -600, sx: 700, sy: 900, sz: 700,
+    });
+  }
+}

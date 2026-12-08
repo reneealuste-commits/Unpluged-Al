@@ -239,6 +239,10 @@ export function App() {
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
         onPlumbing={(value) => setParams((current) => ({ ...current, showPlumbing: value }))}
         onStorage={(value) => setParams((current) => ({ ...current, showStorage: value }))}
+        onSauna={(value) => setParams((current) => ({ ...current, showSauna: value }))}
+        onGarage={(value) => setParams((current) => ({ ...current, showGarage: value }))}
+        onGuest={(value) => setParams((current) => ({ ...current, showGuest: value }))}
+        onServices={(value) => setParams((current) => ({ ...current, showServices: value }))}
         onSoil={(value) => setParams((current) => ({ ...current, showSoil: value }))}
         onWell={(value) => setParams((current) => ({ ...current, showWell: value }))}
         onGroundHeat={(value) => setParams((current) => ({ ...current, showGroundHeat: value }))}

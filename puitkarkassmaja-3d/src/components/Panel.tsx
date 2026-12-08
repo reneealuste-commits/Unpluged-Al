@@ -45,6 +45,10 @@ interface PanelProps {
   onWetClose: () => void;
   onPlumbing: (value: boolean) => void;
   onStorage: (value: boolean) => void;
+  onSauna: (value: boolean) => void;
+  onGarage: (value: boolean) => void;
+  onGuest: (value: boolean) => void;
+  onServices: (value: boolean) => void;
   onSoil: (value: boolean) => void;
   onWell: (value: boolean) => void;
   onGroundHeat: (value: boolean) => void;
@@ -62,7 +66,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -223,6 +227,22 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             Panipaik ja tööriistakuur
             <small>Riiul tehnoruumis ja eraldi väike puitkuur maja paremal.</small>
           </span>
+        </label>
+        <label className={params.showSauna ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showSauna} onChange={(event) => onSauna(event.target.checked)} />
+          <span>Saun<small>Eraldi puitsaun krundil.</small></span>
+        </label>
+        <label className={params.showGarage ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showGarage} onChange={(event) => onGarage(event.target.checked)} />
+          <span>Garaaž<small>Kaks autot, kütmata, betoonpõrand, töölaud ja rehvirest.</small></span>
+        </label>
+        <label className={params.showGuest ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showGuest} onChange={(event) => onGuest(event.target.checked)} />
+          <span>Külalistetuba<small>Oma uks ja üks parkimiskoht.</small></span>
+        </label>
+        <label className={params.showServices ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showServices} onChange={(event) => onServices(event.target.checked)} />
+          <span>Torud maa all<small>Vesi, kanalisatsioon, septik ja sadeveekaev.</small></span>
         </label>
         <label className={params.showSoil ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showSoil} onChange={(event) => onSoil(event.target.checked)} />

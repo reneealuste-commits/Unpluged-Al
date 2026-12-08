@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { nf0, nf1, nf2, nf3, prettySection } from "../format";
 import { assumptionLines } from "../model/assumptions";
 import { whyLine } from "../model/explain";
@@ -39,6 +40,7 @@ interface PanelProps {
   onOutlets: (value: boolean) => void;
   onLayout: (value: boolean) => void;
   onExtraRoom: (value: boolean) => void;
+  onExtraDoor: (value: boolean) => void;
   onSolar: (value: boolean) => void;
   onStove: (value: boolean) => void;
   onSlope: (value: boolean) => void;
@@ -66,7 +68,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -191,9 +193,14 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         <button type="button" className={params.extraRoom ? "choice on" : "choice"} onClick={() => onExtraRoom(!params.extraRoom)}>
           <span>
             {params.extraRoom ? "Eemalda kabinet" : "Lisa kabinet"}
-            <small>Üks vahesein elutoa otsas.</small>
+            <small>Üks vahesein elutoa otsas. Seda saab välja üürida.</small>
           </span>
         </button>
+        <label className={params.showExtraDoor ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showExtraDoor} onChange={(event) => onExtraDoor(event.target.checked)} />
+          <span>Tagauks<small>Teine välisuks tagaseinas, oma sillusega.</small></span>
+        </label>
+        <LifePanel />
         <label className={params.showStove ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showStove} onChange={(event) => onStove(event.target.checked)} />
           <span>
@@ -520,6 +527,52 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         </ol>
       </section>
     </aside>
+  );
+}
+
+function LifePanel() {
+  const [age, setAge] = useState(32);
+  const [stuff, setStuff] = useState(2);
+  const [cars, setCars] = useState(1);
+  const [kids, setKids] = useState(0);
+  const set = (next: { age: number; stuff: number; cars: number; kids: number }) => {
+    setAge(next.age);
+    setStuff(next.stuff);
+    setCars(next.cars);
+    setKids(next.kids);
+  };
+  const bedrooms = 1 + Math.ceil(kids / 2);
+  const lines = [
+    kids === 0 ? "Magamistube: 1." : `Magamistube: ${bedrooms}. Sellel majal on üks magamistuba — lülita sisse Lisa kabinet ja vajadusel külalistetuba.`,
+    stuff >= 3 ? "Asju on palju: lülita sisse panipaik ja tööriistakuur." : "Asju on vähe: kuur ei ole vajalik.",
+    cars >= 2 ? "Autosid on kaks: lülita sisse garaaž." : cars === 1 ? "Üks auto: piisab ühest parkimiskohast, garaaž on valik." : "Autot ei ole: parkimiskohta ei ole vaja.",
+    age >= 65 ? "Vanus 65 või rohkem: hoia plaan ühekordne ja trepp väljas. Tagauks ja külalistetuba on eraldi sissepääs." : "Trepp mahub ainult suuremale majale. Vaikemaja on ühekordne.",
+    age < 40 && kids === 0 ? "Kaugtöö või noor paar: kabinet elutoa otsas on töönurk." : "",
+  ].filter(Boolean);
+  return (
+    <section className="block">
+      <h2>Eluolu</h2>
+      <div className="choices">
+        <button type="button" className="choice" onClick={() => set({ age: 28, stuff: 2, cars: 1, kids: 0 })}>
+          <span>Noor paar<small>Üks magamistuba, vähe asju, üks auto.</small></span>
+        </button>
+        <button type="button" className="choice" onClick={() => set({ age: 36, stuff: 4, cars: 2, kids: 2 })}>
+          <span>Pere, 2 last<small>Rohkem tube, panipaik ja garaaž.</small></span>
+        </button>
+        <button type="button" className="choice" onClick={() => set({ age: 68, stuff: 3, cars: 1, kids: 0 })}>
+          <span>Pensionär või kaugtöö<small>Ühekordne plaan, külaline, ligipääs.</small></span>
+        </button>
+      </div>
+      <div className="fields">
+        <Slider label="Vanus" unit="a" value={age} min={18} max={90} step={1} onChange={setAge} />
+        <Slider label="Asjade hulk" unit="/ 5" value={stuff} min={1} max={5} step={1} onChange={setStuff} />
+        <Slider label="Autod" unit="tk" value={cars} min={0} max={3} step={1} onChange={setCars} />
+        <Slider label="Lapsed" unit="tk" value={kids} min={0} max={4} step={1} onChange={setKids} />
+      </div>
+      <ul className="fine">
+        {lines.map((line) => <li key={line}>{line}</li>)}
+      </ul>
+    </section>
   );
 }
 

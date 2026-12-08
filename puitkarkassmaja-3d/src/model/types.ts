@@ -79,6 +79,8 @@ export interface Params {
   showLayout: boolean;
   /** Split the living room with one extra partition. */
   extraRoom: boolean;
+  /** A second exterior door on the back wall, with its own framing. */
+  showExtraDoor: boolean;
   /** Outer roof covering. The layers under it stay the same. */
   roofCover: RoofCover;
   /** Standard modules on the front slope, which faces south when the front faces south. */

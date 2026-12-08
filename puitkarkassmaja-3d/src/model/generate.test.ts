@@ -185,6 +185,10 @@ describe("generateHouse", () => {
     expect(plot.members.some((member) => member.name === "Saun")).toBe(true);
     expect(plot.members.some((member) => member.name === "Garaaž")).toBe(true);
     expect(plot.members.some((member) => member.name === "Septik")).toBe(true);
+    expect(plot.members.find((member) => member.name === "Kraavi killustik")!.volumeM3).toBeGreaterThan(0.5);
+    expect(plot.members.find((member) => member.name === "Drenaažitoru")!.lengthMm ?? 0).toBeGreaterThan(10000);
+    const backDoor = generateHouse({ ...DEFAULT_PARAMS, showExtraDoor: true });
+    expect(backDoor.members.some((member) => member.note === "Tagauks")).toBe(true);
     const soil = generateHouse({ ...DEFAULT_PARAMS, showSoil: true });
     expect(soil.members.some((member) => member.name === "Mullakiht")).toBe(true);
     expect(soil.members.some((member) => member.name === "Liiv või moreen")).toBe(true);

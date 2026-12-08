@@ -234,6 +234,7 @@ export function App() {
         onOutlets={(value) => setParams((current) => ({ ...current, showOutlets: value }))}
         onLayout={(value) => setParams((current) => ({ ...current, showLayout: value }))}
         onExtraRoom={(value) => setParams((current) => ({ ...current, extraRoom: value, showLayout: value ? true : current.showLayout }))}
+        onExtraDoor={(value) => setParams((current) => ({ ...current, showExtraDoor: value }))}
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}

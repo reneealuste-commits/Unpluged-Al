@@ -431,7 +431,12 @@ function World({
       ) : null}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[80, 80]} />
-        <meshStandardMaterial color="#c5d5d2" />
+        <meshStandardMaterial
+          color={model.params.showServices ? "#b7c6c8" : "#c5d5d2"}
+          transparent={model.params.showServices}
+          opacity={model.params.showServices ? 0.28 : 1}
+          depthWrite={!model.params.showServices}
+        />
       </mesh>
       <Grid
         position={[0, -0.01, 0]}

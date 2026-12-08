@@ -697,7 +697,12 @@ function addWalls(
     pile: "seinad",
     kilePile: "seinad-kile",
     exterior: true,
-    openings: present(onWall("taga", 1)),
+    openings: present([
+      ...onWall("taga", 1),
+      p.showExtraDoor
+        ? { at: Math.max(200, L - 1200), width: 860, sill: 0, height: doorH, label: `860×${doorH}`, door: true, note: "Tagauks" }
+        : null,
+    ]),
   });
   buildWall(b, {
     ...common,

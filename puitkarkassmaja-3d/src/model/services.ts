@@ -726,6 +726,10 @@ export function buildPlot(
     });
   }
   if (which.services) {
+    const yPipe = yGround - 700;
+    const periMm = 2 * (L + W + 1600);
+    const sewerMm = 2200 + Math.abs(-2800 - L * 0.3);
+    const waterMm = L * 0.2 - (-2200);
     addPiece(b, {
       name: "Septik",
       section: "mahuti",
@@ -734,43 +738,45 @@ export function buildPlot(
       pile: "vundament",
       kind: "sheet",
       note: "Omapuhasti või septik. Ühendus võib olla ka ühiskanalisatsioon.",
-      cx: L * 0.3, cy: yGround - 1400, cz: W + 2200, sx: 1600, sy: 1200, sz: 1600,
+      cx: L * 0.3, cy: yGround - 1100, cz: W + 2200, sx: 1600, sy: 1200, sz: 1600,
     });
-    addRun(b, {
+    b.add({
       name: "Kanalisatsioonitoru",
       section: "Ø110",
       color: "#5c6468",
       layer: "vundament",
       pile: "vundament",
       kind: "sheet",
+      lengthMm: Math.round(sewerMm),
       note: "Maja ja sauna äravool. Külmumissügavus või soojustatud toru.",
-      axis: "z",
-      from: W,
-      to: W + 2200,
-      cx: L * 0.3,
-      cy: yGround - 900,
-      cz: 0,
-      sx: 110,
-      sy: 110,
-      sz: 1,
+      boxes: [{ cx: L * 0.3, cy: yPipe, cz: W + 1100, sx: 280, sy: 280, sz: 2200 }],
     });
-    addRun(b, {
+    b.add({
       name: "Veetoru",
       section: "Ø32",
       color: "#7ea8c4",
       layer: "vundament",
       pile: "vundament",
       kind: "sheet",
+      lengthMm: Math.round(waterMm),
       note: "Vesi kaevust või trassist. Paigaldus allapoole külma või soojustatult.",
-      axis: "x",
-      from: -1200,
-      to: L * 0.2,
-      cx: 0,
-      cy: yGround - 1100,
-      cz: W * 0.4,
-      sx: 1,
-      sy: 40,
-      sz: 40,
+      boxes: [{ cx: (L * 0.2 - 2200) / 2, cy: yPipe - 80, cz: W * 0.4, sx: waterMm, sy: 220, sz: 220 }],
+    });
+    b.add({
+      name: "Drenaažitoru",
+      section: "Ø110",
+      color: "#6a5c48",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      lengthMm: periMm,
+      note: "Ümber talla. Langus eemale, joonisel loodis. Külmumispiir või soojustatud toru.",
+      boxes: [
+        { cx: L / 2, cy: yPipe, cz: -500, sx: L + 1000, sy: 220, sz: 220 },
+        { cx: L / 2, cy: yPipe, cz: W + 500, sx: L + 1000, sy: 220, sz: 220 },
+        { cx: -500, cy: yPipe, cz: W / 2, sx: 220, sy: 220, sz: W + 1000 },
+        { cx: L + 500, cy: yPipe, cz: W / 2, sx: 220, sy: 220, sz: W + 1000 },
+      ],
     });
     addPiece(b, {
       name: "Sadeveekaev",
@@ -779,8 +785,42 @@ export function buildPlot(
       layer: "vundament",
       pile: "vundament",
       kind: "sheet",
-      note: "Sadevee kogumine. Drenaaž talla ümber on vundamendi juures.",
-      cx: L + 800, cy: yGround - 800, cz: -600, sx: 700, sy: 900, sz: 700,
+      note: "Sadevee kogumine maja ees.",
+      cx: L * 0.5, cy: yGround - 900, cz: -1600, sx: 800, sy: 1000, sz: 800,
+    });
+    addPiece(b, {
+      name: "Veekaev",
+      section: "kaev",
+      color: "#8aa4b0",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      note: "Vesi võib tulla kaevust või trassist. Puurkaevu lüliti näitab sügavamat kaevu.",
+      cx: -2200, cy: yGround - 900, cz: W * 0.35, sx: 700, sy: 1400, sz: 700,
+    });
+    const gravelM3 = (periMm / 1000) * 0.45 * 0.35;
+    const sandM3 = ((sewerMm + waterMm) / 1000) * 0.3 * 0.15;
+    b.add({
+      name: "Kraavi killustik",
+      section: "m³",
+      color: "#c4bfb4",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      volumeM3: gravelM3,
+      note: "Drenaažikraavi täide ümber talla.",
+      boxes: [{ cx: L / 2, cy: yPipe - 160, cz: W / 2, sx: L + 1400, sy: 160, sz: W + 1400 }],
+    });
+    b.add({
+      name: "Kraavi liiv",
+      section: "m³",
+      color: "#e4d7b0",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      volumeM3: sandM3,
+      note: "Toru alune liivapeenar.",
+      boxes: [{ cx: L * 0.15, cy: yPipe - 280, cz: W * 0.7, sx: Math.max(400, waterMm * 0.4), sy: 120, sz: 400 }],
     });
   }
 }

@@ -66,6 +66,9 @@ export function defaultWindows(input: {
     centered("w-magamis", "taga", 1, 240, input.bath0 - 80, 1200, 800, 1200, "Magamistuba"),
     centered("w-vann", "taga", 1, input.bath0 + 80, input.bath1 - 80, 600, 1500, 500, "Vannituba"),
     centered("w-tehn", "parem", 1, W / 2 + 280, W - 280, 800, 1100, 700, "Tehnoruum"),
+    centered("w-kook-ida", "parem", 1, 200, W / 2 - 180, 900, 900, 1100, "Elutuba"),
+    centered("w-kook-laas", "vasak", 1, 1100, W / 2 - 160, 800, 900, 1100, "Esik"),
+    centered("w-magamis-ida", "vasak", 1, W / 2 + 200, W - 240, 900, 800, 1100, "Magamistuba"),
     {
       id: "w-erker",
       wall: "ees",

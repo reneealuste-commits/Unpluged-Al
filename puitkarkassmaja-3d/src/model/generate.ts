@@ -152,8 +152,8 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   return {
     members,
     params: p,
-    camera: [-reach * 1.48, reach * 0.92, -reach * 1.62],
-    target: [0, 2.05, 0],
+    camera: [-reach * 0.35, reach * 0.72, -reach * 1.85],
+    target: [0, 1.15, 0],
     warnings,
     stats: {
       ridgeHeightMm: Math.round(roof.ridgeY - lv.yFound0),
@@ -485,7 +485,12 @@ function addWalls(
     const at = clampAlong(win.at, win.width, 200, length - 200, blocks);
     const head = win.floor === 1 ? Math.min(win.height, p.wallHeight - win.sill - 200) : win.height;
     if (head < 280 || at + win.width > length - 80) continue;
-    const next = { ...win, at, height: head, room: roomName(win.wall, win.floor, at, win.width, hallEnd, bath, W) };
+    const next = {
+      ...win,
+      at,
+      height: head,
+      room: roomName(win.wall, win.floor, at, win.width, hallEnd, bath, W),
+    };
     placed.push(next);
     const key = `${win.wall}:${win.floor}`;
     byWall.set(key, [...(byWall.get(key) ?? []), next]);

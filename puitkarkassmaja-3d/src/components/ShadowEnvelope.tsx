@@ -89,27 +89,53 @@ function buildEnvelope(model: HouseModel): Shell[] {
       y1: yAttic + win.sillMm + win.heightMm + 40,
     }));
 
-  add("ees", extrude(rect(0, 0, L, lv.yWallTop, wallHoles("ees", lv.yFl1)), 90), [0, 0, -40]);
-  add("taga", extrude(rect(0, 0, L, lv.yWallTop, wallHoles("taga", lv.yFl1)), 90), [0, 0, W - 50]);
-  add("vasak", extrude(rect(0, 0, W, lv.yWallTop, wallHoles("vasak", lv.yFl1)), 90), [40, 0, 0], [0, -Math.PI / 2, 0]);
-  add("parem", extrude(rect(0, 0, W, lv.yWallTop, wallHoles("parem", lv.yFl1)), 90), [L - 50, 0, 0], [0, -Math.PI / 2, 0]);
+  const wallTop = lv.yWallTop + 80;
+  add("ees", extrude(rect(-80, 0, L + 80, wallTop, wallHoles("ees", lv.yFl1)), 160), [0, 0, -20]);
+  add("taga", extrude(rect(-80, 0, L + 80, wallTop, wallHoles("taga", lv.yFl1)), 160), [0, 0, W - 60]);
+  add("vasak", extrude(rect(-80, 0, W + 80, wallTop, wallHoles("vasak", lv.yFl1)), 160), [20, 0, 0], [0, -Math.PI / 2, 0]);
+  add("parem", extrude(rect(-80, 0, W + 80, wallTop, wallHoles("parem", lv.yFl1)), 160), [L - 60, 0, 0], [0, -Math.PI / 2, 0]);
 
   const rise = Math.tan(pitch) * (W / 2);
-  add("viil-v", extrude(gable(W, lv.yWallTop, rise, gableHoles("vasak")), 90), [40, 0, 0], [0, -Math.PI / 2, 0]);
-  add("viil-p", extrude(gable(W, lv.yWallTop, rise, gableHoles("parem")), 90), [L - 50, 0, 0], [0, -Math.PI / 2, 0]);
-
   const verge = p.vergeOverhang;
   const eave = p.eaveOverhang;
-  const yRidge = lv.yWallTop + Math.tan(pitch) * (W / 2);
+  add("viil-v", extrude(gable(W, lv.yWallTop - 40, rise + 40, gableHoles("vasak")), 160), [20, 0, 0], [0, -Math.PI / 2, 0]);
+  add("viil-p", extrude(gable(W, lv.yWallTop - 40, rise + 40, gableHoles("parem")), 160), [L - 60, 0, 0], [0, -Math.PI / 2, 0]);
+  add("viil-v-ots", extrude(gable(W + eave * 2, lv.yWallTop - 40, rise + Math.tan(pitch) * eave + 40, []), 80), [-verge, 0, -eave], [0, -Math.PI / 2, 0]);
+  add("viil-p-ots", extrude(gable(W + eave * 2, lv.yWallTop - 40, rise + Math.tan(pitch) * eave + 40, []), 80), [L + verge, 0, -eave], [0, -Math.PI / 2, 0]);
+
+  const yRidge = lv.yWallTop + rise;
   const yEave = lv.yWallTop - Math.tan(pitch) * eave;
-  add("katus-ees", slopeSheet(L + verge * 2, -eave, yEave, W / 2, yRidge), [L / 2, 0, 0]);
-  add("katus-taga", slopeSheet(L + verge * 2, W + eave, yEave, W / 2, yRidge), [L / 2, 0, 0]);
+  const overlap = 220;
+  add("katus-ees", slopeSheet(L + verge * 2 + 200, -eave, yEave, W / 2 + overlap, yRidge + Math.tan(pitch) * overlap), [L / 2, 0, 0]);
+  add("katus-taga", slopeSheet(L + verge * 2 + 200, W + eave, yEave, W / 2 - overlap, yRidge + Math.tan(pitch) * overlap), [L / 2, 0, 0]);
+  addBay(add, model, lv.yFl1);
 
   const slab = new THREE.BoxGeometry(L + 200, 80, W + 200);
   add("vahelagi", slab, [L / 2, lv.yWallTop - 40, W / 2]);
   const ground = new THREE.BoxGeometry(L + 400, 80, W + 400);
   add("alumine", ground, [L / 2, -80, W / 2]);
   return shells;
+}
+
+function addBay(
+  add: (key: string, geometry: THREE.BufferGeometry, position?: [number, number, number], rotation?: [number, number, number]) => void,
+  model: HouseModel,
+  yFloor: number,
+) {
+  const front = model.windows.find((win) => win.role === "erker");
+  if (!front) return;
+  const depth = 680;
+  const x0 = front.at;
+  const x1 = front.at + front.widthMm;
+  const y0 = yFloor + front.sillMm;
+  const y1 = y0 + front.heightMm;
+  const glass = { x0: x0 + 40, x1: x1 - 40, y0: y0 + 40, y1: y1 - 40 };
+  add("erker-esi", extrude(rect(x0, yFloor, x1, y1 + 80, [glass]), 40), [0, 0, -depth]);
+  add("erker-pohi", new THREE.BoxGeometry(x1 - x0, 40, depth), [(x0 + x1) / 2, yFloor, -depth / 2]);
+  add("erker-katus", new THREE.BoxGeometry(x1 - x0 + 40, 40, depth + 40), [(x0 + x1) / 2, y1 + 40, -depth / 2]);
+  const sideHole = { x0: 50, x1: depth - 50, y0: y0 + 40, y1: y1 - 40 };
+  add("erker-v", extrude(rect(0, yFloor, depth, y1 + 40, [sideHole]), 40), [x0, 0, -depth], [0, -Math.PI / 2, 0]);
+  add("erker-p", extrude(rect(0, yFloor, depth, y1 + 40, [sideHole]), 40), [x1, 0, -depth], [0, -Math.PI / 2, 0]);
 }
 
 function rect(x0: number, y0: number, x1: number, y1: number, holes: Array<{ x0: number; x1: number; y0: number; y1: number }>) {

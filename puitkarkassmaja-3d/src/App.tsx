@@ -32,7 +32,7 @@ export function App() {
   const [resetToken, setResetToken] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
-  const [sun, setSun] = useState({ hour: 13, day: 172, facing: 180 });
+  const [sun, setSun] = useState({ hour: 15, day: 110, facing: 180 });
   const [edits, setEdits] = useState<PlacedWindow[] | null>(null);
   const [windowId, setWindowId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);

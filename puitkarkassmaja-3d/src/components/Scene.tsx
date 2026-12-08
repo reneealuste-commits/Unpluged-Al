@@ -425,10 +425,14 @@ function World({
       <color attach="background" args={[night ? "#1b242c" : altitudeDeg < 10 ? "#f3d3ae" : "#d5e3e4"]} />
       <hemisphereLight args={[night ? "#9eb0c4" : "#f4f1ea", night ? "#1c2430" : "#b7a48a", night ? 0.12 : 0.16]} />
       <ambientLight intensity={night ? 0.035 : 0.045} />
-      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.hypot(model.params.length, model.params.width) / 2000 + 2.4} />
+      <SunLight azimuth={azimuthDeg} altitude={altitudeDeg} radius={Math.max(16, Math.hypot(model.params.length, model.params.width) / 2000 + 8)} />
       {focus?.id === "wetfloor" ? (
         <pointLight position={yawPoint(focus.eye, facingDeg)} intensity={3.2} distance={7} decay={2} color="#fff4e4" />
       ) : null}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[80, 80]} />
+        <meshStandardMaterial color="#c5d5d2" />
+      </mesh>
       <Grid
         position={[0, -0.01, 0]}
         args={[1, 1]}

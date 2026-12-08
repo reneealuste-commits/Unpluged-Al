@@ -59,7 +59,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   const b = createModel(shift);
   const warnings: string[] = [];
 
-  addFoundations(b, L, W, mid, chase);
+  addFoundations(b, L, W, mid, chase, p.foundation);
   const joistStep = addFloor(b, p, L, W, mid, chase, lv, frame.joistName, frame.joistDepth);
   const walls = addWalls(b, p, L, W, mid, chase, bay, doorH, winH, lv, pitchRad, hallEnd, yAttic, edits ?? null, stair.well, upper);
   const studStep = walls.studStep;
@@ -267,7 +267,7 @@ function layoutBay(L: number, W: number, wallH: number, minX = 0, fixedX?: numbe
   };
 }
 
-function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chase: Chase) {
+function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chase: Chase, foundation: "madal" | "sugav") {
   const y0 = -FOUNDATION_D_MM;
   const y1 = 0;
   const yc = (y0 + y1) / 2;
@@ -324,6 +324,56 @@ function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chas
   for (const [x0, x1] of cutSpan(ALUSTALA_W_MM, L - ALUSTALA_W_MM, chase.x0 - 10, chase.x1 + 10)) {
     beam("Keskel", x0, x1, mid - ALUSTALA_W_MM / 2, mid + ALUSTALA_W_MM / 2, "x");
   }
+  const bury = foundation === "sugav" ? 1200 : 500;
+  const yFoot1 = y0;
+  const yFoot0 = y0 - bury;
+  addPiece(b, {
+    name: "Vundament",
+    section: foundation === "sugav" ? "1200 mm" : "500 mm",
+    color: "#9aa3a8",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "concrete",
+    note: foundation === "sugav"
+      ? "Sügav tald külmumispiirist allpool, umbes 1,2 m."
+      : "Madal tald, umbes 0,5 m, koos külmakaitsega.",
+    cx: L / 2,
+    cy: (yFoot0 + yFoot1) / 2,
+    cz: W / 2,
+    sx: L + 200,
+    sy: bury,
+    sz: W + 200,
+  });
+  const wing = 1000;
+  const xps = (x0: number, x1: number, z0: number, z1: number) => {
+    const area = Math.abs((x1 - x0) * (z1 - z0)) / 1e6;
+    b.add({
+      name: "XPS külmakaitse",
+      section: "80 mm",
+      color: "#f3d27a",
+      layer: "vundament",
+      pile: "vundament",
+      kind: "sheet",
+      areaM2: area,
+      note: "Horisontaalne külmakaitse talla kõrval, umbes 1 m lai.",
+      boxes: [{ cx: (x0 + x1) / 2, cy: yFoot1 - 40, cz: (z0 + z1) / 2, sx: Math.abs(x1 - x0), sy: 80, sz: Math.abs(z1 - z0) }],
+    });
+  };
+  xps(-wing, L + wing, -wing, 0);
+  xps(-wing, L + wing, W, W + wing);
+  xps(-wing, 0, 0, W);
+  xps(L, L + wing, 0, W);
+  b.add({
+    name: "Killustik",
+    section: "200 mm",
+    color: "#b7b2a8",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "sheet",
+    volumeM3: ((L + 600) * (W + 600) * 200) / 1e9,
+    note: "Kapillaarkatkestus talla all.",
+    boxes: [{ cx: L / 2, cy: yFoot0 - 100, cz: W / 2, sx: L + 600, sy: 200, sz: W + 600 }],
+  });
 }
 
 function addFloor(

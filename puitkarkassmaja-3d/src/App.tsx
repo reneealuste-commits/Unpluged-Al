@@ -178,6 +178,7 @@ export function App() {
         busy={busy}
         onParam={(key, value) => setParams((current) => ({ ...current, [key]: value }))}
         onFloor={(floor) => setParams((current) => ({ ...current, floor }))}
+        onFoundation={(foundation) => setParams((current) => ({ ...current, foundation }))}
         onRoof={(roofCover) => setParams((current) => ({ ...current, roofCover }))}
         onWaste={setWaste}
         sun={sun}

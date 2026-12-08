@@ -219,6 +219,9 @@ describe("generateHouse", () => {
     expect(model.frame.studCc).toBe(600);
     expect(model.frame.joistCc).toBe(600);
     expect(model.frame.joistDepth).toBe(220);
+    expect(model.members.some((member) => member.name === "XPS külmakaitse")).toBe(true);
+    const deep = generateHouse({ ...DEFAULT_PARAMS, foundation: "sugav" });
+    expect(deep.members.some((member) => member.name === "Vundament" && member.section === "1200 mm")).toBe(true);
     const wide = generateHouse({ ...DEFAULT_PARAMS, width: 12000, floor: "plaat" });
     expect(wide.frame.joistCc).toBe(400);
     expect(wide.frame.joistDepth).toBe(245);
@@ -271,7 +274,8 @@ describe("generateHouse", () => {
         minX = Math.min(minX, box.position[0] - box.size[0] / 2);
       }
     }
-    expect(minY).toBeGreaterThan(-0.05);
+    expect(minY).toBeGreaterThan(-1.2);
+    expect(minY).toBeLessThan(0);
     expect(minX).toBeLessThan(-model.params.length / 2000);
   });
 });

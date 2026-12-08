@@ -6,7 +6,7 @@ import { FLOOR_CHOICES } from "../model/floorFinish";
 import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import type { BatteryPlace, DaylightRoom, FloorType, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
+import type { BatteryPlace, DaylightRoom, FloorType, FoundationKind, GroundLoop, HouseModel, Member, Params, RoofCover, WallId } from "../model/types";
 
 interface PanelProps {
   model: HouseModel;
@@ -16,6 +16,7 @@ interface PanelProps {
   busy: boolean;
   onParam: (key: keyof Params, value: number) => void;
   onFloor: (floor: FloorType) => void;
+  onFoundation: (foundation: FoundationKind) => void;
   onRoof: (cover: RoofCover) => void;
   onWaste: (value: number) => void;
   onSelect: (id: string) => void;
@@ -61,7 +62,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   return (
     <aside className="panel">
@@ -94,6 +95,17 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>Talade samm <strong>{nf0.format(model.frame.joistCc)} mm</strong> · {model.frame.joistName.replace("Põrandatalad ", "")}</span>
           <small>{model.frame.joistReason}</small>
         </p>
+        <h3>Vundament</h3>
+        <div className="choices" role="radiogroup" aria-label="Vundament">
+          <label className={params.foundation === "madal" ? "choice on" : "choice"}>
+            <input type="radio" name="foundation" checked={params.foundation === "madal"} onChange={() => onFoundation("madal")} />
+            <span>Madal tald<small>Umbes 0,5 m ja XPS külmakaitse ümber maja.</small></span>
+          </label>
+          <label className={params.foundation === "sugav" ? "choice on" : "choice"}>
+            <input type="radio" name="foundation" checked={params.foundation === "sugav"} onChange={() => onFoundation("sugav")} />
+            <span>Sügav tald<small>Umbes 1,2 m, külmumispiirist allpool.</small></span>
+          </label>
+        </div>
         <h3>Põrandatüüp</h3>
         <div className="choices" role="radiogroup" aria-label="Põrandatüüp">
           {FLOOR_CHOICES.map((choice) => (

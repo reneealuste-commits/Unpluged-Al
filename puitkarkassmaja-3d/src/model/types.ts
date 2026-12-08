@@ -44,6 +44,7 @@ export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
 export type RoofCover = "kivi" | "plekk" | "bituumen";
 export type GroundLoop = "horisontaalne" | "vertikaalne";
 export type BatteryPlace = "kuur" | "maa";
+export type FoundationKind = "madal" | "sugav";
 
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
@@ -62,6 +63,8 @@ export interface Params {
   joistCC: number;
   rafterCC: number;
   floor: FloorType;
+  /** Shallow frost-protected footing, or a deep footing below the frost line. */
+  foundation: FoundationKind;
   /** Generic fasteners and seals. Off until the user asks to see the joints. */
   showJoints: boolean;
   /** Bed and wardrobe in the ground-floor bedroom. */

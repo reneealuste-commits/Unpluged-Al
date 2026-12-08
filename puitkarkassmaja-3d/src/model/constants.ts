@@ -1,5 +1,5 @@
 import { chooseFrame } from "./spacing";
-import type { BatteryPlace, FloorType, GroundLoop, Params, RoofCover } from "./types";
+import type { BatteryPlace, FloorType, FoundationKind, GroundLoop, Params, RoofCover } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 5000,
@@ -12,6 +12,7 @@ export const DEFAULT_PARAMS: Params = {
   joistCC: 600,
   rafterCC: 900,
   floor: "laud",
+  foundation: "madal",
   showJoints: false,
   showBedroom: false,
   showVent: false,
@@ -44,6 +45,7 @@ export const LIMITS = {
 } as const;
 
 const FLOOR_TYPES: FloorType[] = ["laud", "parkett", "laminaat", "kork", "plaat"];
+const FOUNDATIONS: FoundationKind[] = ["madal", "sugav"];
 const ROOF_COVERS: RoofCover[] = ["kivi", "plekk", "bituumen"];
 const GROUND_LOOPS: GroundLoop[] = ["horisontaalne", "vertikaalne"];
 const BATTERY_PLACES: BatteryPlace[] = ["kuur", "maa"];
@@ -124,6 +126,7 @@ export function clampParams(p: Params): Params {
     eaveOverhang: n(p.eaveOverhang, LIMITS.eaveOverhang[0], LIMITS.eaveOverhang[1]),
     vergeOverhang: n(p.vergeOverhang, LIMITS.vergeOverhang[0], LIMITS.vergeOverhang[1]),
     floor,
+    foundation: FOUNDATIONS.includes(p.foundation) ? p.foundation : "madal",
     studCC: frame.studCc,
     joistCC: frame.joistCc,
     rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),

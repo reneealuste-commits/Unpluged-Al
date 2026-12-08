@@ -218,48 +218,153 @@ export function buildLayout(
   }
 }
 
-/** Masonry stove against the chimney, facing the open hall and living room. */
+/** Brick stove on the right gable, flue out to an outdoor sandwich chimney. */
 export function buildStove(
   b: ModelBuilder,
-  chase: { cx: number; z0: number },
-  yFloor: number,
-  bath: { x0: number; x1: number },
+  L: number,
   W: number,
-) {
-  const depth = 820;
-  const width = 1100;
-  const height = 1700;
-  const z = chase.z0 - depth / 2 - 30;
+  yFloor: number,
+  yRidge: number,
+  bath: { x0: number; x1: number },
+): { lengthMm: number; depthMm: number; heightMm: number; massTonnes: number; brickCount: number; chimneyM: number; brackets: number } {
+  const length = Math.round(Math.min(1100, Math.max(860, W * 0.24)));
+  const depth = 600;
+  const height = 1680;
+  const z0 = Math.max(240, Math.min(W * 0.32, W / 2 - length - 240));
+  const z1 = z0 + length;
+  const cz = (z0 + z1) / 2;
+  const xBack = L - 190;
+  const xFront = xBack - depth;
+  const cx = (xFront + xBack) / 2;
+  const solidM3 = (length * depth * height) / 1e9 * 0.72;
+  const massTonnes = (solidM3 * 1800) / 1000;
+  const brickCount = Math.round(solidM3 / (0.25 * 0.12 * 0.065));
+  const colors = ["#b55245", "#a3483c", "#c25e50", "#9a4036"];
+  const courses = [];
+  for (let y = yFloor + 8, i = 0; y + 58 < yFloor + height; y += 72, i += 1) {
+    courses.push({
+      cx, cy: y + 29, cz,
+      sx: depth - 8, sy: 58, sz: length - (i % 2 ? 28 : 8),
+      color: colors[i % colors.length],
+    });
+  }
   addPiece(b, {
+    name: "Ahju vundament",
+    section: "betoon",
+    color: "#9aa3a6",
+    layer: "vundament",
+    pile: "vundament",
+    kind: "concrete",
+    note: "Ahju oma tald. Ei toetu põrandataladele.",
+    cx, cy: yFloor / 2, cz,
+    sx: depth + 80, sy: Math.max(80, yFloor), sz: length + 80,
+  });
+  addPiece(b, {
+    name: "Tulekaitseplaat",
+    section: "mittepõlev",
+    color: "#d9d6d0",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Mittepõlev plaat. Plaadi ja puitposti vahel on umbes 30 mm.",
+    cx: xBack + 8, cy: yFloor + height / 2, cz,
+    sx: 16, sy: height + 40, sz: length + 60,
+  });
+  b.add({
     name: "Ahju keha",
-    section: "müüritis",
-    color: "#c4b2a2",
+    section: "ahjutellis",
+    color: colors[0],
     layer: "seinad",
     pile: "seinad",
     kind: "masonry",
-    note: "Soojust salvestav ahi maja südames, korstna vastas. Põletab jämedat odavat puitu. Elutuba ja esik on selle ümber avatud.",
-    cx: chase.cx,
-    cy: yFloor + height / 2,
-    cz: z,
-    sx: width,
-    sy: height,
-    sz: depth,
+    volumeM3: solidM3,
+    note: `Ahi parema viilu vastas. Hinnang ${brickCount} tellist, umbes ${massTonnes.toFixed(1).replace(".", ",")} t.`,
+    boxes: courses,
   });
-  addPiece(b, {
-    name: "Ahju suu",
-    section: "kolle",
-    color: "#2a2420",
+  b.add({
+    name: "Šamottellis",
+    section: "šamott",
+    color: "#e6d3b0",
     layer: "seinad",
     pile: "seinad",
-    kind: "opening",
-    note: "Kolle elutoa poole. Uksed teistes tubades jäävad suletavaks.",
-    cx: chase.cx,
-    cy: yFloor + 420,
-    cz: z - depth / 2 + 20,
-    sx: 420,
-    sy: 360,
-    sz: 40,
+    kind: "masonry",
+    volumeM3: 0.02,
+    note: "Kolde vooder. Hinnang 0,02 m³.",
+    boxes: [{ cx: xFront + 70, cy: yFloor + 420, cz, sx: 36, sy: 320, sz: 340 }],
   });
+  addPiece(b, {
+    name: "Ahjuuks",
+    section: "malm",
+    color: "#2c2a28",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Koldeuks umbes 400 mm põrandast.",
+    cx: xFront - 14, cy: yFloor + 430, cz, sx: 24, sy: 340, sz: 300,
+  });
+  addPiece(b, {
+    name: "Tuhauks",
+    section: "malm",
+    color: "#3a3836",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Tuhauks kolde all.",
+    cx: xFront - 12, cy: yFloor + 150, cz, sx: 20, sy: 120, sz: 240,
+  });
+  const flueY = yFloor + height - 240;
+  addPiece(b, {
+    name: "Seinaläbiviik",
+    section: "tulekindel",
+    color: "#efeae2",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Isoleeritud läbiviik viiluseinas.",
+    cx: L - 60, cy: flueY, cz, sx: 200, sy: 300, sz: 300,
+  });
+  const pipeX = L + 220;
+  const yTop = yRidge + 800;
+  const vertical = Math.max(800, yTop - flueY);
+  const horizontal = pipeX - xBack;
+  b.add({
+    name: "Sandwich-korsten",
+    section: "Ø150/250",
+    color: "#c5ccd1",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    lengthMm: Math.round(vertical + horizontal),
+    note: `Topeltsein, sisemõõt Ø150. Pikkus umbes ${((vertical + horizontal) / 1000).toFixed(1).replace(".", ",")} m. Ots on harjast 800 mm kõrgemal.`,
+    boxes: [
+      { cx: (xBack + pipeX) / 2, cy: flueY, cz, sx: horizontal, sy: 250, sz: 250 },
+      { cx: pipeX, cy: flueY + vertical / 2, cz, sx: 250, sy: vertical, sz: 250 },
+    ],
+  });
+  addPiece(b, {
+    name: "Korstnamüts",
+    section: "müts",
+    color: "#b7c0c6",
+    layer: "seinad",
+    pile: "seinad",
+    kind: "sheet",
+    note: "Vihmamüts.",
+    cx: pipeX, cy: yTop + 24, cz, sx: 400, sy: 30, sz: 400,
+  });
+  let brackets = 0;
+  for (let y = flueY + 400; y < yTop - 200; y += 1400) {
+    brackets += 1;
+    addPiece(b, {
+      name: "Korstnaklamber",
+      section: "seinakinnitus",
+      color: "#8e979c",
+      layer: "seinad",
+      pile: "seinad",
+      kind: "sheet",
+      note: "Korsten on kinnitatud viilu välisküljele.",
+      cx: (L + 40 + pipeX) / 2, cy: y, cz, sx: pipeX - L - 40, sy: 30, sz: 70,
+    });
+  }
   addPiece(b, {
     name: "Elektriradiaator",
     section: "230 V",
@@ -275,4 +380,13 @@ export function buildStove(
     sy: 400,
     sz: 60,
   });
+  return {
+    lengthMm: length,
+    depthMm: depth,
+    heightMm: height,
+    massTonnes,
+    brickCount,
+    chimneyM: (vertical + horizontal) / 1000,
+    brackets,
+  };
 }

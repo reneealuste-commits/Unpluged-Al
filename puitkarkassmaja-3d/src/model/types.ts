@@ -227,6 +227,15 @@ export interface HouseModel {
   upperNote: string;
   permit: PermitInfo;
   frame: FrameChoice;
+  stove: {
+    lengthMm: number;
+    depthMm: number;
+    heightMm: number;
+    massTonnes: number;
+    brickCount: number;
+    chimneyM: number;
+    brackets: number;
+  } | null;
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

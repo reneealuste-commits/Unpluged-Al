@@ -21,8 +21,11 @@ export interface AtticPlan {
 function layoutAtticRooms(x0: number, x1: number, esikEnd: number, chase: Chase): AtticPlan["rooms"] {
   const rooms: AtticPlan["rooms"] = [{ note: "Esik", x0, x1: esikEnd }];
   const left0 = esikEnd;
-  const left1 = Math.min(x1, chase.x0 - 120);
-  const right0 = Math.max(esikEnd, chase.x1 + 120);
+  const chaseInside = chase.x0 > left0 + 400 && chase.x1 < x1 - 400;
+  const split0 = chaseInside ? chase.x0 : (left0 + x1) / 2;
+  const split1 = chaseInside ? chase.x1 : split0;
+  const left1 = Math.min(x1, split0 - 120);
+  const right0 = Math.max(esikEnd, split1 + 120);
   const right1 = x1;
   const left = left1 - left0;
   const right = right1 - right0;
@@ -48,11 +51,11 @@ function layoutAtticRooms(x0: number, x1: number, esikEnd: number, chase: Chase)
       addBed(right0 + Math.min(1200, right - 800), right1);
     } else {
       addBed(right0, right1);
-      const bath0 = Math.min(left1 - 900, chase.x0 - 120);
+      const bath0 = Math.min(left1 - 900, split0 - 120);
       if (bath0 - left0 > 800) {
         const bed = rooms.find((room) => room.x1 === left1);
         if (bed) bed.x1 = bath0;
-        rooms.push({ note: "Vannituba", x0: bath0, x1: Math.min(left1, chase.x0 - 80) });
+        rooms.push({ note: "Vannituba", x0: bath0, x1: Math.min(left1, split0 - 80) });
       }
     }
   }

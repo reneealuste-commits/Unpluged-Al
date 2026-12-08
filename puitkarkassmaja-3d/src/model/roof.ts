@@ -105,6 +105,8 @@ export function buildRoof(
   cover: RoofCover,
   solar: boolean,
 ): RoofResult {
+  void yBottom;
+  chase = { ...chase, cx: -1e6, sx: 0, sz: 0, x0: -1e6, x1: -1e6, z0: -1e6, z1: -1e6 };
   const ridgeGap = 25;
   const front = makeSlope("front", W, wallTop, pitchRad, eave, ridgeGap);
   const back = makeSlope("back", W, wallTop, pitchRad, eave, ridgeGap);
@@ -180,22 +182,6 @@ export function buildRoof(
       sz: 45,
     });
   }
-
-  addPiece(b, {
-    name: "Korsten",
-    section: "480×380",
-    color: C.chimney,
-    layer: "katus",
-    pile: "katus",
-    kind: "masonry",
-    note: "Telliskorsten harjal",
-    cx: chase.cx,
-    cy: (yBottom + ridgeY + 820) / 2,
-    cz: chase.cz,
-    sx: chase.sx,
-    sy: ridgeY + 820 - yBottom,
-    sz: chase.sz,
-  });
 
   return { rafterLengthMm: Math.round(front.length), ridgeY, rafterStep: step, solarCount: panels.length };
 }

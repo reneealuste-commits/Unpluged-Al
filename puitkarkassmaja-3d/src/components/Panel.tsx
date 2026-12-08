@@ -182,7 +182,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <input type="checkbox" checked={params.showStove} onChange={(event) => onStove(event.target.checked)} />
           <span>
             Salvestav ahi
-            <small>Kividega ahi maja südames, jäme odav puit. Elekter ainult märjas ruumis.</small>
+            <small>Ahjutellis parema viilu vastas. Suits läheb seinast välja metallkorstnasse.</small>
           </span>
         </label>
         <label className={params.slopeExaggerated ? "choice on" : "choice"}>

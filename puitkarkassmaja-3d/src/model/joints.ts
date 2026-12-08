@@ -106,30 +106,6 @@ export function buildJoints(
     }
   }
 
-  const yFlash = yWallTop + 400;
-  for (const [sx, sz, cx, cz] of [
-    [chase.sx + 160, 40, chase.cx, chase.z0 - 20],
-    [chase.sx + 160, 40, chase.cx, chase.z1 + 20],
-    [40, chase.sz + 80, chase.x0 - 20, chase.cz],
-    [40, chase.sz + 80, chase.x1 + 20, chase.cz],
-  ] as const) {
-    addPiece(b, {
-      name: "Korstnaplekk",
-      section: "plekk",
-      color: "#9aa3a8",
-      layer: "katus",
-      pile: "katus",
-      kind: "sheet",
-      note: "Ülespööre korstna küljes, vesi jookseb aluskattele. Üldine plekktöö, mitte nimeline toode.",
-      cx,
-      cy: yFlash,
-      cz,
-      sx,
-      sy: 180,
-      sz,
-    });
-  }
-
   addRun(b, {
     name: "Aurutõkke teip",
     section: "60 mm",

@@ -114,7 +114,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   if (p.showVent) buildVent(b, L, W, lv.yCeil0);
   if (p.showOutlets) buildOutlets(b, L, W, lv.yFl1, yAttic, hallEnd);
   if (p.showLayout || p.extraRoom) buildLayout(b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout);
-  if (p.showStove) buildStove(b, chase, lv.yFl1, walls.bath, W);
+  const stove = p.showStove ? buildStove(b, L, W, lv.yFl1, roof.ridgeY, walls.bath) : null;
   if (p.showPlumbing) buildPlumbing(b, L, W, lv.yFl1, hallEnd, walls.bath);
   if (p.showStorage) buildStorage(b, L, W, lv.yFl1, lv.yFound0);
   if (p.showSoil) buildSoil(b, L, W, lv.yFound0);
@@ -180,7 +180,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     },
     windows: walls.windows,
     daylight: upper ? walls.daylight : walls.daylight.filter((room) => room.floor === "1"),
-    joints: jointViews(L, lv.yWallTop, lv.yFl1, chase.cx, chase.cz, shift, esikWin, {
+    joints: jointViews(L, lv.yWallTop, lv.yFl1, shift, esikWin, {
       x: (walls.bath.x0 + walls.bath.x1) / 2,
       z: (mid + W - 90) / 2,
       y: lv.yFl1,
@@ -190,6 +190,7 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     upperNote,
     permit: permitOf(L, W, Math.round(roof.ridgeY - lv.yFound0)),
     frame,
+    stove,
   };
 }
 
@@ -209,8 +210,6 @@ function jointViews(
   L: number,
   yWallTop: number,
   yFloor: number,
-  chimneyX: number,
-  chimneyZ: number,
   shift: { x: number; y: number; z: number },
   esik: { at: number; widthMm: number; sillMm: number } | undefined,
   bath: { x: number; z: number; y: number },
@@ -225,37 +224,20 @@ function jointViews(
   ];
   const sill = p(120, 30, 120);
   const rafter = p(L * 0.32, yWallTop + 40, 50);
-  const flash = p(chimneyX, yWallTop + 500, chimneyZ);
   const vapour = p(1400, yFloor + 1400, 180);
   const win = p((esik?.at ?? 700) + (esik?.widthMm ?? 1000) / 2, yFloor + (esik?.sillMm ?? 900), 40);
   const wet = p(bath.x, bath.y + 60, bath.z);
   return [
     { id: "sill", label: "Alustala vundamendil", text: "Niiskustõke betooni ja puidu vahel, ankrupolt läbi alustala.", target: sill, eye: look(sill, 0.85, 0.45, 0.7), keep: ["Alustala", "Vundament", "Ankrupolt", "Niiskustõke"] },
     { id: "rafter", label: "Sarikas ülemise vöö küljes", text: "Naelutusnurk ja puidukruvid seovad sarika ülemise vööga.", target: rafter, eye: look(rafter, 0.7, 0.35, -0.85), keep: ["Katusesarikad", "Naelutusnurk", "Puidukruvi", "Pruss 45x145"] },
-    { id: "flash", label: "Korstnaplekk", text: "Plekk pöördub korstna külge üles ja juhib vee aluskattele.", target: flash, eye: look(flash, 1.1, 0.45, 0.8), keep: ["Korsten", "Korstnaplekk", "Katusesarikad"] },
     { id: "vapour", label: "Aurutõkke ülekate", text: "Kaks kileriba kattuvad ja teip sulgeb jätku soojal poolel.", target: vapour, eye: look(vapour, 0.2, 0.15, 0.9), keep: ["Aurutõkkepaber", "Aurutõkke teip"] },
     { id: "sillwin", label: "Akna piirdelaud", text: "Lengi ja seina vahe on tihendatud. Kuivas ruumis akrüül.", target: win, eye: look(win, 0.15, 0.25, -0.9), keep: ["Uksed, Aknad", "Sillus", "Aknatihend"] },
     { id: "wetfloor", label: "Märja põranda kalle", text: "Ukse pool on kõrgem, trapp on madalam. Venitatud joonisel on kalle kümme korda järsem. Päris kalle on 1:100 ja dušis 1:50.", target: wet, eye: look(wet, 1.7, 0.7, 0.15), keep: ["Kaldevalu", "Krunt", "Hüdroisolatsioon", "Plaadiliim", "Märgruumi", "Vuugitäide", "Künnis", "Aluspõrand", "Põrandatrapp", "Tugevduslint", "Tihenduskrae", "Silikoon"] },
   ];
 }
 
-function chimneyChase(L: number, W: number, rafterCC: number, verge: number): Chase {
-  const { centers } = gridCenters(-verge + 25, L + verge - 25, rafterCC);
-  const desired = L * 0.64;
-  let best = 0;
-  let bestD = Infinity;
-  for (let i = 0; i < centers.length - 1; i++) {
-    const mid = (centers[i] + centers[i + 1]) / 2;
-    const d = Math.abs(mid - desired);
-    if (d < bestD) {
-      bestD = d;
-      best = i;
-    }
-  }
-  const cx = centers.length > 1 ? (centers[best] + centers[best + 1]) / 2 : desired;
-  const sx = 480;
-  const sz = 380;
-  return { cx, cz: W / 2, sx, sz, x0: cx - sx / 2, x1: cx + sx / 2, z0: W / 2 - sz / 2, z1: W / 2 + sz / 2 };
+function chimneyChase(_L: number, _W: number, _rafterCC: number, _verge: number): Chase {
+  return { cx: -1e6, cz: -1e6, sx: 0, sz: 0, x0: -1e6, x1: -1e6, z0: -1e6, z1: -1e6 };
 }
 
 function layoutBay(L: number, W: number, wallH: number, minX = 0, fixedX?: number): BaySpec {
@@ -477,7 +459,7 @@ function addWalls(
     studT: STUD_T_MM,
   };
   const warnings: string[] = [];
-  const bath1 = Math.min(chase.x0 - 160, hallEnd + 1680);
+  const bath1 = Math.min(L - 1500, Math.max(2200, hallEnd + 1500));
   const bath0 = Math.max(900, bath1 - 1400);
   const bath = { x0: bath0, x1: Math.max(bath0 + 800, bath1) };
   const defaults = defaultWindows({
@@ -582,15 +564,6 @@ function addWalls(
   };
   const present = (items: Array<WallOpening | null>) =>
     items.filter((item): item is WallOpening => item != null).sort((a, c) => a.at - c.at);
-  const chimneyHole: WallOpening = {
-    at: chase.x0 - 15,
-    width: chase.sx + 30,
-    sill: 0,
-    height: p.wallHeight,
-    label: "šaht",
-    chase: true,
-  };
-
   const left = buildWall(b, {
     ...common,
     along: "z",
@@ -681,8 +654,7 @@ function addWalls(
     openings: present([
       placeDoor(360, Math.min(hallEnd - 40, bath.x0), "Esikust magamistuppa"),
       placeDoor(bath.x0 + 40, bath.x1 - 40, "Vannituppa"),
-      placeDoor(Math.max(bath.x1, chase.x1) + 80, L - 240, "Tehnoruumi"),
-      chimneyHole,
+      placeDoor(bath.x1 + 80, L - 240, "Tehnoruumi"),
     ]),
   });
   for (const x of [bath.x0, bath.x1]) {

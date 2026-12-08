@@ -143,7 +143,7 @@ describe("generateHouse", () => {
     const joined = generateHouse({ ...DEFAULT_PARAMS, showJoints: true });
     expect(joined.members.some((member) => member.name === "Ankrupolt M12")).toBe(true);
     expect(joined.members.some((member) => member.name === "Naelutusnurk")).toBe(true);
-    expect(joined.members.some((member) => member.name === "Korstnaplekk")).toBe(true);
+    expect(joined.members.some((member) => member.name === "Korstnaplekk")).toBe(false);
     const bedroom = generateHouse({ ...DEFAULT_PARAMS, showBedroom: true });
     expect(bedroom.members.some((member) => member.name === "Voodiraam")).toBe(true);
     expect(bedroom.members.some((member) => member.name === "Riidekapp")).toBe(true);
@@ -164,6 +164,10 @@ describe("generateHouse", () => {
     expect(metal.solarCount).toBeGreaterThan(0);
     const stove = generateHouse({ ...DEFAULT_PARAMS, showStove: true });
     expect(stove.members.some((member) => member.name === "Ahju keha")).toBe(true);
+    expect(stove.members.some((member) => member.name === "Sandwich-korsten")).toBe(true);
+    expect(stove.members.some((member) => member.name === "Seinaläbiviik")).toBe(true);
+    expect(stove.members.some((member) => member.name === "Korsten")).toBe(false);
+    expect(stove.stove!.massTonnes).toBeGreaterThan(0.4);
     expect(stove.members.filter((member) => member.name === "Elektriradiaator").length).toBe(1);
     const heightOf = (house: ReturnType<typeof generateHouse>) =>
       Math.max(...house.members.filter((member) => member.name === "Kaldevalu").map((member) => Math.max(...member.boxes.map((box) => box.size[1]))));

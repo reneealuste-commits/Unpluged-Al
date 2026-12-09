@@ -57,6 +57,12 @@ export interface AddedWall {
   to: number;
 }
 
+/** Moved position of a built-in interior wall. `at` is the same axis as AddedWall. */
+export interface WallPlace {
+  id: string;
+  at: number;
+}
+
 export interface Params {
   /** Maja pikkus, mm, välisseina välispinnast. */
   length: number;
@@ -100,6 +106,8 @@ export interface Params {
   removedWalls: string[];
   /** Partitions the user has added. */
   addedWalls: AddedWall[];
+  /** New position of a built-in interior wall. */
+  wallPlaces: WallPlace[];
   /** Outer roof covering. The layers under it stay the same. */
   roofCover: RoofCover;
   /** Standard modules on the front slope, which faces south when the front faces south. */
@@ -265,8 +273,17 @@ export interface HouseModel {
     chimneyM: number;
     brackets: number;
   } | null;
-  /** Interior walls that can be removed or put back. */
-  interiorWalls: Array<{ id: string; label: string; bearing: boolean; present: boolean }>;
+  /** Interior walls that can be drawn, moved, removed or put back. */
+  interiorWalls: Array<{
+    id: string;
+    label: string;
+    bearing: boolean;
+    present: boolean;
+    along: "x" | "z";
+    at: number;
+    from: number;
+    to: number;
+  }>;
 }
 
 export const LAYER_ORDER: { id: LayerId; label: string; short: string }[] = [

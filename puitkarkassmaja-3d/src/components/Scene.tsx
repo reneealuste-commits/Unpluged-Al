@@ -71,10 +71,12 @@ function BoxPile({
   items,
   opacity,
   onSelect,
+  interactive = true,
 }: {
   items: DrawBox[];
   opacity: number;
   onSelect: (id: string) => void;
+  interactive?: boolean;
 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
@@ -107,6 +109,7 @@ function BoxPile({
       frustumCulled={false}
       castShadow={SHADOW_PILES.has(items[0].pile) && !items[0].glass}
       receiveShadow
+      raycast={interactive ? undefined : () => undefined}
       onClick={(event) => {
         event.stopPropagation();
         const index = event.instanceId;
@@ -378,6 +381,9 @@ function World({
   focus,
   onSelect,
   mapSize,
+  floorActive,
+  draft,
+  onFloor,
 }: {
   model: HouseModel;
   layers: Record<LayerId, boolean>;
@@ -390,6 +396,9 @@ function World({
   focus: JointFocus | null;
   onSelect: (id: string) => void;
   mapSize: number;
+  floorActive: boolean;
+  draft: { along: "x" | "z"; at: number; from: number; to: number } | null;
+  onFloor: (point: { x: number; z: number }, phase: "down" | "move" | "up") => void;
 }) {
   const draw = useDraw(model, layers, selectedId, focus);
   const look = focus
@@ -401,7 +410,7 @@ function World({
     <group rotation={[0, ((facingDeg - 180) * Math.PI) / 180, 0]}>
       {PILES.map((pile) => (
         <Mover key={pile} offset={PILE_OFFSET[pile]} enabled={exploded}>
-          <BoxPile items={draw.boxes.get(pile) ?? []} opacity={focus ? Math.max(PILE_OPACITY[pile], 0.92) : PILE_OPACITY[pile]} onSelect={onSelect} />
+          <BoxPile items={draw.boxes.get(pile) ?? []} opacity={focus ? Math.max(PILE_OPACITY[pile], 0.92) : PILE_OPACITY[pile]} onSelect={onSelect} interactive={!floorActive} />
           {draw.prisms
             .filter((prism) => prism.pile === pile)
             .map((prism) => (
@@ -420,6 +429,26 @@ function World({
         </Mover>
       ) : null}
       <ShadowEnvelope model={model} />
+      {floorActive ? (
+        <mesh
+          position={[0, 0.62, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            onFloor(floorPoint(event.point, event.object.parent, model.params.length, model.params.width), "down");
+          }}
+          onPointerMove={(event) => {
+            onFloor(floorPoint(event.point, event.object.parent, model.params.length, model.params.width), "move");
+          }}
+          onPointerUp={(event) => {
+            onFloor(floorPoint(event.point, event.object.parent, model.params.length, model.params.width), "up");
+          }}
+        >
+          <planeGeometry args={[model.params.length / 1000, model.params.width / 1000]} />
+          <meshBasicMaterial transparent opacity={0.04} depthWrite={false} color="#0f6b4e" />
+        </mesh>
+      ) : null}
+      {draft ? <DraftWall draft={draft} length={model.params.length} width={model.params.width} /> : null}
     </group>
   );
   return (
@@ -473,9 +502,31 @@ function World({
         maxDistance={48}
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
+        enabled={!floorActive}
       />
       <CameraRig cameraPos={look.camera} target={look.target} token={resetToken} />
     </>
+  );
+}
+
+function floorPoint(world: THREE.Vector3, parent: THREE.Object3D | null, length: number, width: number): { x: number; z: number } {
+  const local = (parent ?? new THREE.Object3D()).worldToLocal(world.clone());
+  return { x: local.x * 1000 + length / 2, z: local.z * 1000 + width / 2 };
+}
+
+function DraftWall({ draft, length, width }: { draft: { along: "x" | "z"; at: number; from: number; to: number }; length: number; width: number }) {
+  const span = Math.abs(draft.to - draft.from) / 1000;
+  const mid = (draft.from + draft.to) / 2000;
+  const at = draft.at / 1000;
+  const position: [number, number, number] = draft.along === "x"
+    ? [mid - length / 2000, 0.7, at - width / 2000]
+    : [at - length / 2000, 0.7, mid - width / 2000];
+  const size: [number, number, number] = draft.along === "x" ? [span, 0.08, 0.09] : [0.09, 0.08, span];
+  return (
+    <mesh position={position}>
+      <boxGeometry args={size} />
+      <meshBasicMaterial color="#d86a2a" />
+    </mesh>
   );
 }
 
@@ -491,6 +542,9 @@ export function SceneView(props: {
   focus: JointFocus | null;
   onSelect: (id: string | null) => void;
   lite: boolean;
+  floorActive: boolean;
+  draft: { along: "x" | "z"; at: number; from: number; to: number } | null;
+  onFloor: (point: { x: number; z: number }, phase: "down" | "move" | "up") => void;
 }) {
   const picked = useRef(0);
   return (
@@ -515,6 +569,9 @@ export function SceneView(props: {
         altitudeDeg={props.altitudeDeg}
         focus={props.focus}
         mapSize={props.lite ? 1024 : 2048}
+        floorActive={props.floorActive}
+        draft={props.draft}
+        onFloor={props.onFloor}
         onSelect={(id) => {
           picked.current = performance.now();
           props.onSelect(id);

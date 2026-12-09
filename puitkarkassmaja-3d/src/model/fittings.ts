@@ -169,10 +169,11 @@ export function buildLayout(
   extra: boolean,
   patches: boolean,
   studyWall = true,
+  studyAt?: number,
 ) {
   const mid = W / 2;
   const split = Math.min(L - 1800, hallEnd + 1800);
-  const livingEnd = extra && split > hallEnd + 900 ? split : L - 150;
+  const livingEnd = extra && split > hallEnd + 900 ? (studyAt ?? split) : L - 150;
   const rooms: Array<[string, number, number, number, number]> = [
     ["Esik", 180, hallEnd - 40, 160, mid - 40],
     ["Elutuba", hallEnd + 40, livingEnd - 40, 160, mid - 40],

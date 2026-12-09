@@ -110,7 +110,11 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   if (p.showVent) buildVent(b, L, W, lv.yCeil0);
   if (p.showOutlets) buildOutlets(b, L, W, lv.yFl1, yAttic, hallEnd);
   if (p.showLayout || p.extraRoom) {
-    buildLayout(b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout, !p.removedWalls.includes("sein-kabinet"));
+    buildLayout(
+      b, L, W, lv.yFl1, p.wallHeight, hallEnd, walls.bath, p.extraRoom, p.showLayout,
+      !p.removedWalls.includes("sein-kabinet"),
+      p.wallPlaces.find((place) => place.id === "sein-kabinet")?.at,
+    );
   }
   const stove = p.showStove ? buildStove(b, L, W, lv.yFl1, roof.ridgeY, walls.bath) : null;
   if (p.showPlumbing) buildPlumbing(b, L, W, lv.yFl1, hallEnd, walls.bath);
@@ -199,25 +203,42 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
     permit: permitOf(L, W, Math.round(roof.ridgeY - lv.yFound0)),
     frame,
     stove,
-    interiorWalls: interiorWallList(p),
+    interiorWalls: interiorWallList(p, L, W, walls.bath, hallEnd),
   };
 }
 
-function interiorWallList(p: Params): HouseModel["interiorWalls"] {
+function placedAt(p: Params, id: string, fallback: number): number {
+  return p.wallPlaces.find((place) => place.id === id)?.at ?? fallback;
+}
+
+function interiorWallList(
+  p: Params,
+  L: number,
+  W: number,
+  bath: { x0: number; x1: number },
+  hallEnd: number,
+): HouseModel["interiorWalls"] {
   const gone = new Set(p.removedWalls);
+  const split = Math.min(L - 1800, hallEnd + 1800);
   const fixed = [
-    { id: "sein-kesk", label: "Keskmine sein", bearing: true },
-    { id: "sein-vann-v", label: "Vannitoa lääne sein", bearing: false },
-    { id: "sein-vann-i", label: "Vannitoa ida sein", bearing: false },
-    ...(p.extraRoom ? [{ id: "sein-kabinet", label: "Kabineti sein", bearing: false }] : []),
+    { id: "sein-kesk", label: "Keskmine sein", bearing: true, along: "x" as const, at: W / 2, from: 152, to: L - 152 },
+    { id: "sein-vann-v", label: "Vannitoa lääne sein", bearing: false, along: "z" as const, at: bath.x0, from: W / 2 + 40, to: W - 150 },
+    { id: "sein-vann-i", label: "Vannitoa ida sein", bearing: false, along: "z" as const, at: bath.x1, from: W / 2 + 40, to: W - 150 },
+    ...(p.extraRoom && split > hallEnd + 900
+      ? [{ id: "sein-kabinet", label: "Kabineti sein", bearing: false, along: "z" as const, at: split, from: 160, to: W / 2 }]
+      : []),
   ];
   return [
-    ...fixed.map((wall) => ({ ...wall, present: !gone.has(wall.id) })),
+    ...fixed.map((wall) => ({ ...wall, at: placedAt(p, wall.id, wall.at), present: !gone.has(wall.id) })),
     ...p.addedWalls.map((wall, index) => ({
       id: wall.id,
       label: `Lisasein ${index + 1}`,
       bearing: false,
       present: !gone.has(wall.id),
+      along: wall.along,
+      at: wall.at,
+      from: wall.from,
+      to: wall.to,
     })),
   ];
 }
@@ -740,7 +761,7 @@ function addWalls(
     buildWall(withRef(b, "sein-kesk"), {
       ...common,
       along: "x",
-      outer: mid - INT_D_MM / 2,
+      outer: placedAt(p, "sein-kesk", mid) - INT_D_MM / 2,
       inward: 1,
       a: 152,
       b: L - 152,
@@ -763,11 +784,12 @@ function addWalls(
   [bath.x0, bath.x1].forEach((x, index) => {
     const id = bathIds[index];
     if (gone.has(id)) return;
-    if (x < 500 || x > L - 500 || (x > chase.x0 - 40 && x < chase.x1 + 40)) return;
+    const at = placedAt(p, id, x);
+    if (at < 180 || at > L - 180 || (at > chase.x0 - 40 && at < chase.x1 + 40)) return;
     buildWall(withRef(b, id), {
       ...common,
       along: "z",
-      outer: x,
+      outer: at,
       inward: 1,
       a: mid + 40,
       b: W - 150,
@@ -791,7 +813,7 @@ function addWalls(
       inward: 1,
       a: wall.from,
       b: wall.to,
-      name: "Pruss 45x95",
+      name: "Lisasein 45x95",
       section: "50x100",
       studD: INT_D_MM,
       color: C.studIn,

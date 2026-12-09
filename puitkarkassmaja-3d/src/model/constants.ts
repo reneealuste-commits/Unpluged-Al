@@ -1,5 +1,5 @@
 import { chooseFrame } from "./spacing";
-import type { AddedWall, BatteryPlace, FloorType, FoundationKind, GroundLoop, Params, RoofCover } from "./types";
+import type { AddedWall, BatteryPlace, FloorType, FoundationKind, GroundLoop, Params, RoofCover, WallPlace } from "./types";
 
 export const DEFAULT_PARAMS: Params = {
   length: 5000,
@@ -25,6 +25,7 @@ export const DEFAULT_PARAMS: Params = {
   garageFloor: "betoon",
   removedWalls: [],
   addedWalls: [],
+  wallPlaces: [],
   roofCover: "kivi",
   showSolar: false,
   showStove: false,
@@ -122,6 +123,20 @@ export const C = {
   post: "#6a5038",
 };
 
+function cleanPlaces(list: WallPlace[] | undefined, length: number, width: number): WallPlace[] {
+  if (!Array.isArray(list)) return [];
+  const out: WallPlace[] = [];
+  for (const place of list) {
+    if (!place || typeof place.id !== "string" || !place.id.startsWith("sein-") || place.id.startsWith("sein-lisa")) continue;
+    const alongZ = place.id !== "sein-kesk";
+    const cross = alongZ ? length : width;
+    const at = Math.min(cross - 180, Math.max(180, Math.round(Number(place.at) || 0)));
+    out.push({ id: place.id.slice(0, 40), at });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
 function cleanIds(ids: string[] | undefined): string[] {
   if (!Array.isArray(ids)) return [];
   return ids.filter((id) => typeof id === "string" && id.startsWith("sein-")).slice(0, 24);
@@ -174,6 +189,7 @@ export function clampParams(p: Params): Params {
     garageFloor: p.garageFloor === "killustik" ? "killustik" : "betoon",
     removedWalls: cleanIds(p.removedWalls),
     addedWalls: cleanWalls(p.addedWalls, n(p.length, LIMITS.length[0], LIMITS.length[1]), width),
+    wallPlaces: cleanPlaces(p.wallPlaces, n(p.length, LIMITS.length[0], LIMITS.length[1]), width),
     roofCover: ROOF_COVERS.includes(p.roofCover) ? p.roofCover : "kivi",
     showSolar: Boolean(p.showSolar),
     showStove: Boolean(p.showStove),

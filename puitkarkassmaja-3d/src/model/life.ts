@@ -29,6 +29,7 @@ export function lifePatch(input: LifeInput): Partial<Params> {
     showBedroom: family || older,
     removedWalls: [],
     addedWalls: [],
+    wallPlaces: [],
   };
 }
 

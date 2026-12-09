@@ -7,7 +7,10 @@ import { DEFAULT_PARAMS } from "./model/constants";
 import { generateHouse } from "./model/generate";
 import { computeQuantities, identicalCount } from "./model/quantities";
 import { compassName, litFloorShare, solarPosition } from "./model/sun";
+import type { LifeInput } from "./model/life";
+import { lifePatch } from "./model/life";
 import type { JointFocus, LayerId, Params } from "./model/types";
+import { clampWallAt, guidesFor, lockEnd, nearestWall, snapAxis, snapPoint, wallFromEnds, wallLength, type PlanPoint } from "./model/wallEdit";
 import type { PlacedWindow } from "./model/windows";
 
 const DEFAULT_LAYERS: Record<LayerId, boolean> = {
@@ -39,6 +42,12 @@ export function App() {
   const [mode, setMode] = useState<"lihtne" | "tapsem">("lihtne");
   const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
   const [undo, setUndo] = useState<Params | null>(null);
+  const [life, setLife] = useState<LifeInput>({ age: 32, stuff: 2, cars: 1, kids: 0 });
+  const [drawing, setDrawing] = useState(false);
+  const [draftStart, setDraftStart] = useState<PlanPoint | null>(null);
+  const [draftCursor, setDraftCursor] = useState<PlanPoint | null>(null);
+  const [wallRef, setWallRef] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const narrow = useNarrow();
 
   const model = useMemo(() => generateHouse(params, edits), [params, edits]);
@@ -52,9 +61,15 @@ export function App() {
   const focus: JointFocus | null = model.joints.find((joint) => joint.id === focusId) ?? null;
 
   useEffect(() => {
-    setSelectedId(null);
     setWindowId(null);
-  }, [params]);
+    if (!wallRef) setSelectedId(null);
+  }, [params, wallRef]);
+
+  useEffect(() => {
+    if (!wallRef) return;
+    const member = model.members.find((item) => item.ref === wallRef);
+    setSelectedId(member?.id ?? null);
+  }, [model, wallRef]);
 
   useEffect(() => {
     if (!windowId) return;
@@ -88,7 +103,77 @@ export function App() {
     role: win.role === "erker" || win.role === "viil" ? win.role : undefined,
   }));
 
-  const wallHit = model.interiorWalls.find((wall) => wall.id === selected?.ref);
+  const lines = model.interiorWalls.filter((wall) => wall.present);
+  const guides = guidesFor(lines, params.length, params.width);
+  const locked = draftStart && draftCursor ? lockEnd(draftStart, draftCursor, guides.x, guides.z) : null;
+  const draftSpec = draftStart && locked ? wallFromEnds(draftStart, locked) : null;
+  const draftWall = draftSpec;
+  const draftLabel = !drawing
+    ? ""
+    : !draftStart
+      ? "Puuduta seina algust"
+      : draftSpec
+        ? `${wallLength(draftSpec)} mm`
+        : "Liiga lühike";
+  const wallHit = model.interiorWalls.find((wall) => wall.id === (wallRef ?? selected?.ref));
+
+  function onPlan(point: PlanPoint, phase: "down" | "move" | "up") {
+    if (drawing) {
+      if (phase === "down") {
+        if (!draftStart) {
+          const start = snapPoint(point, guides.x, guides.z);
+          setDraftStart(start);
+          setDraftCursor(start);
+        } else {
+          setDraftCursor(point);
+        }
+        return;
+      }
+      if (phase === "move") {
+        if (draftStart) setDraftCursor(point);
+        return;
+      }
+      if (!draftStart) return;
+      const end = lockEnd(draftStart, point, guides.x, guides.z);
+      const spec = wallFromEnds(draftStart, end);
+      if (!spec) return;
+      const id = `sein-lisa-${params.addedWalls.length + 1}`;
+      setParams((current) => ({ ...current, addedWalls: [...current.addedWalls, { id, ...spec }] }));
+      setWallRef(id);
+      setDrawing(false);
+      setDraftStart(null);
+      setDraftCursor(null);
+      return;
+    }
+    if (phase === "down") {
+      const hit = nearestWall(point, lines);
+      if (hit && hit.distance < 260) {
+        setWallRef(hit.id);
+        setDragging(true);
+        setMode("tapsem");
+      }
+      return;
+    }
+    if (phase === "move" && dragging && wallRef) {
+      const wall = model.interiorWalls.find((item) => item.id === wallRef);
+      if (!wall) return;
+      const raw = wall.along === "x" ? point.z : point.x;
+      const axisGuides = (wall.along === "x" ? guides.z : guides.x).filter((guide) => guide !== wall.at);
+      const at = clampWallAt(wall.along, snapAxis(raw, axisGuides), params.length, params.width);
+      moveWall(wallRef, at);
+      return;
+    }
+    if (phase === "up") setDragging(false);
+  }
+
+  function moveWall(id: string, at: number) {
+    setParams((current) => {
+      if (current.addedWalls.some((wall) => wall.id === id)) {
+        return { ...current, addedWalls: current.addedWalls.map((wall) => (wall.id === id ? { ...wall, at } : wall)) };
+      }
+      return { ...current, wallPlaces: [...current.wallPlaces.filter((place) => place.id !== id), { id, at }] };
+    });
+  }
   return (
     <div className={`app snap-${narrow ? snap : "side"}`} data-members={model.stats.memberCount}>
       <header className="topbar">
@@ -113,6 +198,9 @@ export function App() {
           altitudeDeg={solar.altitudeDeg}
           focus={focus}
           lite={narrow}
+          floorActive={drawing}
+          draft={draftWall}
+          onFloor={onPlan}
           onSelect={(id) => {
             setSelectedId(id);
             if (!id) {
@@ -122,8 +210,11 @@ export function App() {
             const member = model.members.find((item) => item.id === id);
             setWindowId(member?.ref?.startsWith("w-") ? member.ref : null);
             if (member?.ref?.startsWith("sein-")) {
+              setWallRef(member.ref);
               setMode("tapsem");
               setSnap("half");
+            } else {
+              setWallRef(null);
             }
           }}
         />
@@ -138,6 +229,7 @@ export function App() {
           </div>
           <small>Põhi · päike {compassName(solar.azimuthDeg)}</small>
         </div>
+        {drawing && draftLabel ? <p className="draw-label">{draftLabel}</p> : null}
         {selected ? (
           <div className="sel-dock">
             <SelectionCard
@@ -227,19 +319,41 @@ export function App() {
           setParams(undo);
           setUndo(null);
         }}
-        onLife={(patch) => {
+        life={life}
+        onCommitLife={(next) => {
+          setLife(next);
           setUndo(params);
-          setParams((current) => ({ ...current, ...patch }));
+          setParams((current) => ({ ...current, ...lifePatch(next) }));
+        }}
+        drawing={drawing}
+        draftLabel={draftLabel}
+        selectedWallId={wallRef}
+        onToggleDraw={() => {
+          setDrawing((value) => !value);
+          setDraftStart(null);
+          setDraftCursor(null);
+          if (narrow) setSnap("full");
+          setMode("tapsem");
+        }}
+        onPlan={onPlan}
+        onNudge={(delta) => {
+          const wall = model.interiorWalls.find((item) => item.id === wallRef);
+          if (!wall) return;
+          moveWall(wallRef!, clampWallAt(wall.along, wall.at + delta, params.length, params.width));
+        }}
+        onSelectWall={(id) => {
+          setWallRef(id);
+          setMode("tapsem");
         }}
         onGarageHeat={(garageHeat) => setParams((current) => ({ ...current, garageHeat }))}
         onGarageFloor={(garageFloor) => setParams((current) => ({ ...current, garageFloor }))}
         onRemoveWall={(id) => setParams(removeWall(id))}
         onRestoreWall={(id) => setParams((current) => ({ ...current, removedWalls: current.removedWalls.filter((item) => item !== id) }))}
-        onRestoreWalls={() => setParams((current) => ({ ...current, removedWalls: [], addedWalls: [] }))}
-        onAddWall={(at) => setParams((current) => ({
-          ...current,
-          addedWalls: [...current.addedWalls, { id: `sein-lisa-${current.addedWalls.length + 1}`, along: "z", at, from: current.width / 2 + 80, to: current.width - 160 }],
-        }))}
+        onRestoreWalls={() => {
+          setParams((current) => ({ ...current, removedWalls: [], addedWalls: [], wallPlaces: [] }));
+          setWallRef(null);
+          setDrawing(false);
+        }}
         layers={layers}
         onToggleLayer={(id) => setLayers((current) => ({ ...current, [id]: !current[id] }))}
         onSolar={(value) => setParams((current) => ({ ...current, showSolar: value }))}
@@ -274,8 +388,11 @@ export function App() {
           const member = model.members.find((item) => item.id === id);
           if (member?.ref?.startsWith("w-")) setWindowId(member.ref);
           if (member?.ref?.startsWith("sein-")) {
+            setWallRef(member.ref);
             setMode("tapsem");
             setSnap("half");
+          } else {
+            setWallRef(null);
           }
         }}
         onCsv={() => downloadCsv(model, report, wasteSafe)}

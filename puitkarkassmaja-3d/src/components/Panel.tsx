@@ -1,4 +1,4 @@
-import { useState } from "react";
+import type { PointerEvent } from "react";
 import { nf0, nf1, nf2, nf3, prettySection } from "../format";
 import { assumptionLines } from "../model/assumptions";
 import { whyLine } from "../model/explain";
@@ -7,7 +7,8 @@ import { FLOOR_CHOICES } from "../model/floorFinish";
 import { ROOF_CHOICES } from "../model/roof";
 import { withWaste, type QuantityReport } from "../model/quantities";
 import { compassName, dayLabel, hourLabel, type SolarPosition } from "../model/sun";
-import { appliedSummary, lifePatch, type LifeInput } from "../model/life";
+import { appliedSummary, type LifeInput } from "../model/life";
+import type { PlanPoint } from "../model/wallEdit";
 import { LAYER_ORDER, type BatteryPlace, type DaylightRoom, type FloorType, type FoundationKind, type GarageFloor, type GarageHeat, type GroundLoop, type HouseModel, type LayerId, type Member, type Params, type RoofCover, type WallId } from "../model/types";
 
 interface PanelProps {
@@ -45,13 +46,20 @@ interface PanelProps {
   simple: boolean;
   canUndo: boolean;
   onUndo: () => void;
-  onLife: (patch: Partial<Params>) => void;
   onGarageHeat: (value: GarageHeat) => void;
   onGarageFloor: (value: GarageFloor) => void;
   onRemoveWall: (id: string) => void;
   onRestoreWall: (id: string) => void;
   onRestoreWalls: () => void;
-  onAddWall: (at: number) => void;
+  life: LifeInput;
+  onCommitLife: (next: LifeInput) => void;
+  drawing: boolean;
+  draftLabel: string;
+  selectedWallId: string | null;
+  onToggleDraw: () => void;
+  onPlan: (point: PlanPoint, phase: "down" | "move" | "up") => void;
+  onNudge: (delta: number) => void;
+  onSelectWall: (id: string) => void;
   layers: Record<LayerId, boolean>;
   onToggleLayer: (id: LayerId) => void;
   onSolar: (value: boolean) => void;
@@ -81,7 +89,7 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, simple, canUndo, onUndo, onLife, onGarageHeat, onGarageFloor, onRemoveWall, onRestoreWall, onRestoreWalls, onAddWall, layers, onToggleLayer, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, simple, canUndo, onUndo, onGarageHeat, onGarageFloor, onRemoveWall, onRestoreWall, onRestoreWalls, life, onCommitLife, drawing, draftLabel, selectedWallId, onToggleDraw, onPlan, onNudge, onSelectWall, layers, onToggleLayer, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   if (simple) {
     return (
@@ -97,7 +105,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
             <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
           </div>
         </section>
-        <LifePanel compact canUndo={canUndo} onUndo={onUndo} onLife={onLife} params={params} />
+        <LifePanel compact canUndo={canUndo} onUndo={onUndo} life={life} onCommit={onCommitLife} params={params} />
       </aside>
     );
   }
@@ -238,8 +246,20 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <input type="checkbox" checked={params.showExtraDoor} onChange={(event) => onExtraDoor(event.target.checked)} />
           <span>Tagauks<small>Teine välisuks tagaseinas, oma sillusega.</small></span>
         </label>
-        <LifePanel canUndo={canUndo} onUndo={onUndo} onLife={onLife} params={params} />
-        <WallEditor model={model} onRemoveWall={onRemoveWall} onRestoreWall={onRestoreWall} onRestoreWalls={onRestoreWalls} onAddWall={onAddWall} />
+        <LifePanel canUndo={canUndo} onUndo={onUndo} life={life} onCommit={onCommitLife} params={params} />
+        <WallEditor
+          model={model}
+          drawing={drawing}
+          draftLabel={draftLabel}
+          selectedWallId={selectedWallId}
+          onToggleDraw={onToggleDraw}
+          onPlan={onPlan}
+          onNudge={onNudge}
+          onSelectWall={onSelectWall}
+          onRemoveWall={onRemoveWall}
+          onRestoreWall={onRestoreWall}
+          onRestoreWalls={onRestoreWalls}
+        />
         <label className={params.showStove ? "choice on" : "choice"}>
           <input type="checkbox" checked={params.showStove} onChange={(event) => onStove(event.target.checked)} />
           <span>
@@ -589,40 +609,26 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
   );
 }
 
-function LifePanel({ compact, canUndo, onUndo, onLife, params }: { compact?: boolean; canUndo: boolean; onUndo: () => void; onLife: (patch: Partial<Params>) => void; params: Params }) {
-  const [age, setAge] = useState(32);
-  const [stuff, setStuff] = useState(2);
-  const [cars, setCars] = useState(1);
-  const [kids, setKids] = useState(0);
-  const [preset, setPreset] = useState<LifeInput["preset"]>();
-  const commit = (next: LifeInput) => {
-    setAge(next.age);
-    setStuff(next.stuff);
-    setCars(next.cars);
-    setKids(next.kids);
-    setPreset(next.preset);
-    onLife(lifePatch(next));
-  };
-  const current = { age, stuff, cars, kids, preset };
+function LifePanel({ compact, canUndo, onUndo, life, onCommit, params }: { compact?: boolean; canUndo: boolean; onUndo: () => void; life: LifeInput; onCommit: (next: LifeInput) => void; params: Params }) {
   const sliders = (
     <div className="fields">
-      <Slider label="Vanus" unit="a" value={age} min={18} max={90} step={1} onChange={(value) => commit({ ...current, age: value, preset: undefined })} />
-      <Slider label="Asjade hulk" unit="/ 5" value={stuff} min={1} max={5} step={1} onChange={(value) => commit({ ...current, stuff: value, preset: undefined })} />
-      <Slider label="Autod" unit="tk" value={cars} min={0} max={3} step={1} onChange={(value) => commit({ ...current, cars: value, preset: undefined })} />
-      <Slider label="Lapsed" unit="tk" value={kids} min={0} max={4} step={1} onChange={(value) => commit({ ...current, kids: value, preset: undefined })} />
+      <Slider label="Vanus" unit="a" value={life.age} min={18} max={90} step={1} onChange={(value) => onCommit({ ...life, age: value, preset: undefined })} />
+      <Slider label="Asjade hulk" unit="/ 5" value={life.stuff} min={1} max={5} step={1} onChange={(value) => onCommit({ ...life, stuff: value, preset: undefined })} />
+      <Slider label="Autod" unit="tk" value={life.cars} min={0} max={3} step={1} onChange={(value) => onCommit({ ...life, cars: value, preset: undefined })} />
+      <Slider label="Lapsed" unit="tk" value={life.kids} min={0} max={4} step={1} onChange={(value) => onCommit({ ...life, kids: value, preset: undefined })} />
     </div>
   );
   return (
     <section className="block">
       <h2>Eluolu</h2>
       <div className="choices">
-        <button type="button" className="choice" onClick={() => commit({ age: 28, stuff: 2, cars: 1, kids: 0, preset: "paar" })}>
+        <button type="button" className="choice" onClick={() => onCommit({ age: 28, stuff: 2, cars: 1, kids: 0, preset: "paar" })}>
           <span>Noor paar<small>Väike maja, üks magamistuba, üks auto.</small></span>
         </button>
-        <button type="button" className="choice" onClick={() => commit({ age: 36, stuff: 4, cars: 2, kids: 2, preset: "pere" })}>
+        <button type="button" className="choice" onClick={() => onCommit({ age: 36, stuff: 4, cars: 2, kids: 2, preset: "pere" })}>
           <span>Pere, 2 last<small>Teine korrus, saun ja garaaž.</small></span>
         </button>
-        <button type="button" className="choice" onClick={() => commit({ age: 68, stuff: 3, cars: 1, kids: 0, preset: "pension" })}>
+        <button type="button" className="choice" onClick={() => onCommit({ age: 68, stuff: 3, cars: 1, kids: 0, preset: "pension" })}>
           <span>Pensionär või kaugtöö<small>Ühekordne, külaline, tagauks.</small></span>
         </button>
       </div>
@@ -637,29 +643,96 @@ function LifePanel({ compact, canUndo, onUndo, onLife, params }: { compact?: boo
 
 function WallEditor({
   model,
+  drawing,
+  draftLabel,
+  selectedWallId,
+  onToggleDraw,
+  onPlan,
+  onNudge,
+  onSelectWall,
   onRemoveWall,
   onRestoreWall,
   onRestoreWalls,
-  onAddWall,
 }: {
   model: HouseModel;
+  drawing: boolean;
+  draftLabel: string;
+  selectedWallId: string | null;
+  onToggleDraw: () => void;
+  onPlan: (point: PlanPoint, phase: "down" | "move" | "up") => void;
+  onNudge: (delta: number) => void;
+  onSelectWall: (id: string) => void;
   onRemoveWall: (id: string) => void;
   onRestoreWall: (id: string) => void;
   onRestoreWalls: () => void;
-  onAddWall: (at: number) => void;
 }) {
-  const [at, setAt] = useState(2500);
+  const selected = model.interiorWalls.find((wall) => wall.id === selectedWallId) ?? null;
+  const locate = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * model.params.length;
+    const z = (1 - (event.clientY - box.top) / box.height) * model.params.width;
+    return { x, z };
+  };
   return (
     <section className="block">
       <h2>Vaheseinad</h2>
-      <p className="fine">Puuduta seina mudelis või vali siit. Kandesein on märgitud. Taasta algne paneb kõik tagasi.</p>
+      <p className="fine">Joonista sein kahe punktiga plaanil või põrandal. Lohista valitud seina või nihuta 100 mm. Kandesein on märgitud. Taasta algne paneb kõik tagasi.</p>
+      <svg
+        className="plan"
+        viewBox={`0 0 ${model.params.length} ${model.params.width}`}
+        preserveAspectRatio="none"
+        role="application"
+        aria-label="Põhiplaan"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          onPlan(locate(event), "down");
+        }}
+        onPointerMove={(event) => {
+          if (!drawing && event.buttons === 0 && event.pointerType !== "touch") return;
+          onPlan(locate(event), "move");
+        }}
+        onPointerUp={(event) => onPlan(locate(event), "up")}
+      >
+        <rect x={80} y={80} width={model.params.length - 160} height={model.params.width - 160} fill="#f6f1e6" stroke="#1e3d34" strokeWidth={40} />
+        {model.interiorWalls.filter((wall) => wall.present).map((wall) => {
+          const x1 = wall.along === "x" ? wall.from : wall.at;
+          const x2 = wall.along === "x" ? wall.to : wall.at;
+          const y1 = model.params.width - (wall.along === "x" ? wall.at : wall.from);
+          const y2 = model.params.width - (wall.along === "x" ? wall.at : wall.to);
+          const chosen = wall.id === selectedWallId;
+          return (
+            <line
+              key={wall.id}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={chosen ? "#d86a2a" : wall.bearing ? "#8a403c" : "#1e3d34"}
+              strokeWidth={chosen ? 90 : 50}
+            />
+          );
+        })}
+      </svg>
+      <p className="plan-read">{draftLabel || (selected ? `${Math.round(Math.abs(selected.to - selected.from))} mm, koht ${Math.round(selected.at)} mm` : "Ees on all. Puuduta seina või joonista uus.")}</p>
+      <div className="row-btns">
+        <button type="button" className={drawing ? "btn primary" : "btn"} aria-pressed={drawing} onClick={onToggleDraw}>
+          {drawing ? "Katkesta joonistus" : "Joonista sein"}
+        </button>
+        <button type="button" className="btn" onClick={onRestoreWalls}>Taasta algne</button>
+      </div>
+      {selected?.present ? (
+        <div className="row-btns">
+          <button type="button" className="btn" onClick={() => onNudge(-100)}>− 100 mm</button>
+          <button type="button" className="btn" onClick={() => onNudge(100)}>+ 100 mm</button>
+          <button type="button" className="btn" onClick={() => onRemoveWall(selected.id)}>Eemalda</button>
+        </div>
+      ) : null}
+      {selected?.bearing ? <p className="warn">Kandesein. Talad toetuvad sellele. Nihutamine ei arvuta talasid ümber.</p> : null}
       <div className="choices">
         {model.interiorWalls.map((wall) => (
-          <div key={wall.id} className={wall.present ? "choice on" : "choice"}>
-            <span>
-              {wall.label}
-              {wall.bearing ? <small>Kandesein. Talad toetuvad sellele.</small> : <small>Vahesein.</small>}
-            </span>
+          <div key={wall.id} className={wall.id === selectedWallId ? "choice on" : "choice"}>
+            <button type="button" className="btn" onClick={() => onSelectWall(wall.id)}>{wall.label}</button>
+            {wall.bearing ? <small>Kandesein. Talad toetuvad sellele.</small> : <small>Vahesein.</small>}
             {wall.present ? (
               <button type="button" className="btn" onClick={() => onRemoveWall(wall.id)}>Eemalda</button>
             ) : (
@@ -667,13 +740,6 @@ function WallEditor({
             )}
           </div>
         ))}
-      </div>
-      <div className="fields">
-        <Slider label="Uue seina koht" unit="mm" value={at} min={800} max={Math.max(1200, model.params.length - 800)} step={100} onChange={setAt} />
-      </div>
-      <div className="row-btns">
-        <button type="button" className="btn" onClick={() => onAddWall(at)}>Lisa vahesein</button>
-        <button type="button" className="btn" onClick={onRestoreWalls}>Taasta algne</button>
       </div>
     </section>
   );

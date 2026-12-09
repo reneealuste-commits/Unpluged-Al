@@ -202,7 +202,11 @@ describe("generateHouse", () => {
       ...DEFAULT_PARAMS,
       addedWalls: [{ id: "sein-lisa-1", along: "z", at: 2500, from: 2200, to: 3800 }],
     });
-    expect(added.members.some((member) => member.ref === "sein-lisa-1")).toBe(true);
+    expect(added.members.some((member) => member.ref === "sein-lisa-1" && member.name === "Lisasein 45x95")).toBe(true);
+    const moved = generateHouse({ ...DEFAULT_PARAMS, wallPlaces: [{ id: "sein-kesk", at: 2600 }] });
+    const movedZ = moved.members.find((member) => member.ref === "sein-kesk")?.boxes[0]?.position[2] ?? 0;
+    const stillZ = model.members.find((member) => member.ref === "sein-kesk")?.boxes[0]?.position[2] ?? 0;
+    expect(movedZ).toBeGreaterThan(stillZ + 0.3);
     const morning = model.windows.find((window) => window.id === "w-magamis-ida");
     expect(morning?.wall).toBe("parem");
     expect(morning?.room).toBe("Magamistuba");

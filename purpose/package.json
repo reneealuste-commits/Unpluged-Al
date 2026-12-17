@@ -11,8 +11,7 @@
     "check": "tsc --noEmit && node scripts/run-check.mjs"
   },
   "dependencies": {
-    "@fontsource/fraunces": "^5.2.9",
-    "@fontsource/outfit": "^5.2.8"
+    "@fontsource/roboto": "^5.3.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

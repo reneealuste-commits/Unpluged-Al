@@ -15,11 +15,31 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Purpose</title>
+    <script>
+      (function () {
+        var theme = 'light'
+        try {
+          var stored = localStorage.getItem('purpose.theme')
+          if (stored === 'dark' || stored === 'light') theme = stored
+          else if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'
+          var raw = localStorage.getItem('purpose.v1')
+          if (raw && JSON.parse(raw).lang === 'et') document.title = 'Eesmärk'
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c1916' : '#f3eee6')
+      })()
+    </script>
     <style>
       html,
       body {
         margin: 0;
         background: #f3eee6;
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background: #1c1916;
+        color: #f6f1ea;
       }
     </style>
   </head>

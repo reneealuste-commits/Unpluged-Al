@@ -10,7 +10,8 @@ import {
   totalXp,
 } from './logic'
 import { clearStorage, fresh, save } from './storage'
-import { commit, getState, navigate, replaceState, ui } from './store'
+import { commit, getState, navigate, redraw, replaceState, ui } from './store'
+import { toggleTheme } from './theme'
 import { showToast } from './toast'
 import type { Lang } from './types'
 
@@ -121,7 +122,7 @@ async function sharePurpose(): Promise<void> {
   const text = activePurpose(state)
   try {
     if (navigator.share) {
-      await navigator.share({ title: 'Purpose', text })
+      await navigator.share({ title: t(state.lang, 'appName'), text })
       return
     }
   } catch (error) {
@@ -140,13 +141,18 @@ function onClick(event: MouseEvent): void {
   if (!target) return
   const action = target.dataset.action
   if (!action) return
-  if (action !== 'lang') capture()
+  if (action !== 'lang' && action !== 'theme') capture()
   const state = getState()
   const lang = state.lang
 
   if (action === 'lang') {
     const next = target.dataset.lang
     if (next === 'en' || next === 'et') setLang(next)
+    return
+  }
+  if (action === 'theme') {
+    toggleTheme()
+    redraw()
     return
   }
   if (action === 'onboard-next' && state.onboardingStep < 2) {

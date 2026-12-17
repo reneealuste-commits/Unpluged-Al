@@ -33,6 +33,10 @@ export function replaceState(next: AppState): void {
   listener()
 }
 
+export function redraw(): void {
+  listener()
+}
+
 export function navigate(hash: string): void {
   save(state)
   const next = hash.startsWith('#') ? hash : `#/${hash}`

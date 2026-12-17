@@ -3,6 +3,9 @@ import type { BadgeId, Category, Lang, LevelId } from './types'
 const STRINGS = {
   skip: { en: 'Skip to content', et: 'Hüppa sisu juurde' },
   langLabel: { en: 'Language', et: 'Keel' },
+  appName: { en: 'Purpose', et: 'Eesmärk' },
+  themeToDark: { en: 'Use dark theme', et: 'Kasuta tumedat teemat' },
+  themeToLight: { en: 'Use light theme', et: 'Kasuta heledat teemat' },
   navToday: { en: 'Today', et: 'Täna' },
   navDiscover: { en: 'Discover', et: 'Avasta' },
   navJournal: { en: 'Journal', et: 'Päevik' },
@@ -154,7 +157,7 @@ const STRINGS = {
   eraseConfirm: { en: 'Erase everything', et: 'Kustuta kõik' },
   installHint: {
     en: 'Add Purpose to your home screen to open it like an app. In the browser menu, choose Add to Home Screen.',
-    et: 'Lisa Purpose telefoni avakuvale, et see avaneks nagu rakendus. Brauseri menüüst vali Lisa avakuvale.',
+    et: 'Lisa Eesmärk telefoni avakuvale, et see avaneks nagu rakendus. Brauseri menüüst vali Lisa avakuvale.',
   },
   persistWarning: {
     en: 'This browser is not storing data on this device. Your practice may disappear when you leave.',

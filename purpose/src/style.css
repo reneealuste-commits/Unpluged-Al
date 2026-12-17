@@ -6,16 +6,72 @@
   --muted: #6f675f;
   --line: #e4d9cc;
   --sage: #1f5c45;
+  --sage-fill: #1f5c45;
   --sage-deep: #184a38;
   --sage-soft: #e5f2eb;
   --clay: #8d3f2c;
+  --clay-fill: #8d3f2c;
   --clay-soft: #f8ebe6;
   --gold: #7a5a28;
   --gold-soft: #f8f1de;
+  --on-sage: #f6f3ee;
+  --on-sage-soft: #e5f3ec;
+  --on-clay: #fffaf7;
+  --glow: #fff;
+  --glow-2: #f6e3d4;
+  --top-bg: rgba(243, 238, 230, 0.94);
+  --nav-bg: rgba(255, 253, 251, 0.96);
+  --dot: #ddd2c6;
+  --done-bg: #f4faf6;
+  --done-line: #d5e6db;
+  --focus-ring: #cfe3d8;
+  --track: #efe6dc;
+  --locked: #c3b8ac;
+  --confirm-line: #efd2c8;
+  --toast-bg: #241f1c;
+  --toast-ink: #f6f3ee;
+  --selection: #d7ebdf;
   --shadow: 0 16px 40px rgba(36, 31, 28, 0.06);
   --font: 'Roboto', 'Segoe UI', sans-serif;
   --nav-h: 68px;
   color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1c1916;
+  --surface: #2a2522;
+  --ink: #f6f1ea;
+  --ink-soft: #ddd4c8;
+  --muted: #c2b6a8;
+  --line: #4a433c;
+  --sage: #b7e0cc;
+  --sage-fill: #1f5c45;
+  --sage-deep: #184a38;
+  --sage-soft: #24352e;
+  --clay: #f0b4a4;
+  --clay-fill: #a34b36;
+  --clay-soft: #3a2824;
+  --gold: #e6c98a;
+  --gold-soft: #3a3224;
+  --on-sage: #f6f3ee;
+  --on-sage-soft: #d7efe4;
+  --on-clay: #fffaf7;
+  --glow: #322c28;
+  --glow-2: #3a2c24;
+  --top-bg: rgba(28, 25, 22, 0.94);
+  --nav-bg: rgba(32, 28, 25, 0.96);
+  --dot: #4a433c;
+  --done-bg: #1e2c26;
+  --done-line: #3d5c4e;
+  --focus-ring: #3d5c4e;
+  --track: #3a342f;
+  --locked: #8a8076;
+  --confirm-line: #6a463c;
+  --toast-bg: #f6f1ea;
+  --toast-ink: #1c1916;
+  --selection: #345446;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 
 * { box-sizing: border-box; }
@@ -24,8 +80,8 @@ html, body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(1100px 480px at 50% -12%, #fff 0%, transparent 55%),
-    radial-gradient(720px 360px at 100% 0%, #f6e3d4 0%, transparent 42%),
+    radial-gradient(1100px 480px at 50% -12%, var(--glow) 0%, transparent 55%),
+    radial-gradient(720px 360px at 100% 0%, var(--glow-2) 0%, transparent 42%),
     var(--bg);
   color: var(--ink);
   font-family: var(--font);
@@ -55,7 +111,7 @@ h1 {
 
 h1:focus { outline: none; }
 
-::selection { background: #d7ebdf; }
+::selection { background: var(--selection); }
 
 .shell {
   width: min(560px, 100%);
@@ -72,7 +128,7 @@ h1:focus { outline: none; }
   justify-content: space-between;
   gap: 12px;
   padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
-  background: rgba(243, 238, 230, 0.94);
+  background: var(--top-bg);
   backdrop-filter: blur(12px);
 }
 
@@ -107,9 +163,26 @@ h1:focus { outline: none; }
 }
 
 .lang button[aria-pressed='true'] {
-  background: var(--sage);
-  color: #f7f3ec;
+  background: var(--sage-fill);
+  color: var(--on-sage);
 }
+
+.top-actions { display: flex; align-items: center; gap: 8px; }
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.theme-toggle svg { width: 22px; height: 22px; }
 
 main {
   padding: 4px 20px 32px;
@@ -191,10 +264,10 @@ main {
   width: 8px;
   height: 8px;
   border-radius: 99px;
-  background: #ddd2c6;
+  background: var(--dot);
 }
 
-.dots span.on { width: 22px; background: var(--sage); }
+.dots span.on { width: 22px; background: var(--sage-fill); }
 
 .onboard { min-height: calc(100dvh - 92px); display: flex; flex-direction: column; }
 
@@ -245,12 +318,12 @@ main {
 .choice span { display: block; margin-top: 4px; color: var(--ink-soft); }
 
 .choice.primary {
-  background: var(--sage);
+  background: var(--sage-fill);
   border-color: var(--sage);
-  color: #f6f3ee;
+  color: var(--on-sage);
 }
 
-.choice.primary span { color: #e5f3ec; }
+.choice.primary span { color: var(--on-sage-soft); }
 
 .btn {
   appearance: none;
@@ -262,7 +335,7 @@ main {
   background: transparent;
 }
 
-.btn.primary { background: var(--sage); color: #f6f3ee; }
+.btn.primary { background: var(--sage-fill); color: var(--on-sage); }
 
 .btn.primary:hover { background: var(--sage-deep); }
 
@@ -277,7 +350,7 @@ main {
   padding-right: 4px;
 }
 
-.btn.danger { background: var(--clay); color: #fffaf7; }
+.btn.danger { background: var(--clay-fill); color: var(--on-clay); }
 
 .danger-text { color: var(--clay); }
 
@@ -352,7 +425,7 @@ main {
 
 .card .btn.text { margin-top: 4px; }
 
-.card.done { background: #f4faf6; border-color: #d5e6db; }
+.card.done { background: var(--done-bg); border-color: var(--done-line); }
 
 .done-label {
   margin: 10px 0 0;
@@ -381,7 +454,7 @@ textarea {
 textarea.draft { min-height: 180px; font-size: 1.05rem; font-weight: 400; line-height: 1.45; }
 
 textarea:focus {
-  outline: 3px solid #cfe3d8;
+  outline: 3px solid var(--focus-ring);
   border-color: var(--sage);
 }
 
@@ -390,7 +463,7 @@ textarea:focus {
 .track {
   height: 8px;
   border-radius: 99px;
-  background: #efe6dc;
+  background: var(--track);
   overflow: hidden;
   margin: 8px 0 14px;
 }
@@ -398,7 +471,7 @@ textarea:focus {
 .track > span {
   display: block;
   height: 100%;
-  background: var(--sage);
+  background: var(--sage-fill);
   border-radius: inherit;
 }
 
@@ -494,7 +567,7 @@ textarea:focus {
 
 .badges .locked { color: var(--ink-soft); }
 
-.badges .locked .medal { color: #c3b8ac; }
+.badges .locked .medal { color: var(--locked); }
 
 .badges strong { display: block; }
 
@@ -504,7 +577,7 @@ textarea:focus {
   font-weight: 500;
 }
 
-.confirm { margin-top: 18px; background: var(--clay-soft); border-color: #efd2c8; }
+.confirm { margin-top: 18px; background: var(--clay-soft); border-color: var(--confirm-line); }
 
 .install { margin-top: 22px; font-size: 0.95rem; }
 
@@ -522,7 +595,7 @@ textarea:focus {
   right: 0;
   bottom: 0;
   z-index: 6;
-  background: rgba(255, 253, 251, 0.96);
+  background: var(--nav-bg);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
   transition: transform 180ms ease;
@@ -555,8 +628,8 @@ textarea:focus {
   top: calc(64px + env(safe-area-inset-top));
   transform: translateX(-50%) translateY(-8px);
   max-width: min(420px, calc(100% - 32px));
-  background: var(--ink);
-  color: #f6f3ee;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
   padding: 12px 16px;
   border-radius: 999px;
   opacity: 0;

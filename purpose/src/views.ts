@@ -14,6 +14,7 @@ import {
   totalXp,
 } from './logic'
 import { ui } from './store'
+import { currentTheme } from './theme'
 import { persistWarning } from './storage'
 import type { AppState, Lang, Route } from './types'
 
@@ -52,17 +53,28 @@ export function viewKey(state: AppState): string {
   return route
 }
 
+const iconSun = icon(
+  '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+)
+const iconMoon = icon('<path d="M16 3.2A8.2 8.2 0 1 0 20.8 14 6.4 6.4 0 0 1 16 3.2z"/>')
+
 function header(state: AppState): string {
   const lang = state.lang
+  const dark = currentTheme() === 'dark'
   return `
     <header class="top">
       <div class="brand">
         <img class="logo" src="/favicon.svg" alt="" width="36" height="36" />
-        <p class="brand-name">Purpose</p>
+        <p class="brand-name">${esc(t(lang, 'appName'))}</p>
       </div>
-      <div class="lang" role="group" aria-label="${esc(t(lang, 'langLabel'))}">
-        <button type="button" data-action="lang" data-lang="en" aria-pressed="${lang === 'en'}">EN</button>
-        <button type="button" data-action="lang" data-lang="et" aria-pressed="${lang === 'et'}">ET</button>
+      <div class="top-actions">
+        <button type="button" class="theme-toggle" data-action="theme" aria-pressed="${dark}" aria-label="${esc(
+          t(lang, dark ? 'themeToLight' : 'themeToDark'),
+        )}">${dark ? iconSun : iconMoon}</button>
+        <div class="lang" role="group" aria-label="${esc(t(lang, 'langLabel'))}">
+          <button type="button" data-action="lang" data-lang="en" aria-pressed="${lang === 'en'}">EN</button>
+          <button type="button" data-action="lang" data-lang="et" aria-pressed="${lang === 'et'}">ET</button>
+        </div>
       </div>
     </header>
   `

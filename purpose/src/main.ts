@@ -8,6 +8,7 @@ import { ensureToday, fillDrafts } from './logic'
 import { save } from './storage'
 import { getState, setListener, ui } from './store'
 import './style.css'
+import { applyTheme, currentTheme, watchSystemTheme } from './theme'
 import { hideToast } from './toast'
 import { currentRoute, renderApp, viewKey } from './views'
 
@@ -34,7 +35,8 @@ function draw(): void {
           : route === 'today'
             ? t(state.lang, 'navToday')
             : ''
-  document.title = page ? `Purpose · ${page}` : 'Purpose'
+  const name = t(state.lang, 'appName')
+  document.title = page ? `${name} · ${page}` : name
 
   const root = document.querySelector('#app')
   if (!root) return
@@ -53,6 +55,10 @@ function draw(): void {
     document.querySelector<HTMLElement>(`[data-action="lang"][data-lang="${state.lang}"]`)?.focus()
     return
   }
+  if (prev instanceof HTMLElement && prev.dataset.action === 'theme') {
+    document.querySelector<HTMLElement>('[data-action="theme"]')?.focus()
+    return
+  }
   if (prev instanceof HTMLElement && prev.dataset.action === 'choose' && prev.dataset.q && prev.dataset.value) {
     const q = CSS.escape(prev.dataset.q)
     const value = CSS.escape(prev.dataset.value)
@@ -62,6 +68,8 @@ function draw(): void {
 
 setListener(draw)
 bind()
+applyTheme(currentTheme())
+watchSystemTheme(draw)
 
 window.addEventListener('hashchange', () => {
   hideToast()

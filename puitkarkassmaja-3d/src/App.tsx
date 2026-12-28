@@ -6,7 +6,7 @@ import { downloadCsv } from "./export/download";
 import { DEFAULT_PARAMS } from "./model/constants";
 import { generateHouse } from "./model/generate";
 import { computeQuantities, identicalCount } from "./model/quantities";
-import { compassName, litFloorShare, solarPosition } from "./model/sun";
+import { litFloorShare, solarPosition } from "./model/sun";
 import type { LifeInput } from "./model/life";
 import { lifePatch } from "./model/life";
 import type { JointFocus, LayerId, Params } from "./model/types";

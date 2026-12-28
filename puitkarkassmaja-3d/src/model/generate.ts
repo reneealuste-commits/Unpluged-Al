@@ -18,6 +18,7 @@ import {
 } from "./constants";
 import { buildBedroom, buildLayout, buildOutlets, buildStove, buildVent } from "./fittings";
 import { buildGroundHeat, buildPlot, buildPlumbing, buildSmart, buildSoil, buildStorage, buildWell } from "./services";
+import { buildDrainage, buildHeatPlant, buildPower, buildRain } from "./utilities";
 import { groundFinishMm, addFloorFinish, atticFinishMm } from "./floorFinish";
 import { buildJoints } from "./joints";
 import { cutSpan, gridCenters, overlaps, subtractRects } from "./geom";
@@ -133,6 +134,16 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   if (p.showWell) buildWell(b, L, W, lv.yFound0);
   if (p.showGroundHeat) buildGroundHeat(b, L, W, lv.yFound0, p.groundLoop);
   if (p.showSmart) buildSmart(b, L, W, lv.yFl1, lv.yFound0, p.batteryPlace);
+  if (p.showRain) buildRain(b, L, W, lv.yWallTop, pitchRad, p.eaveOverhang, p.vergeOverhang, lv.yFound0);
+  if (p.showDrainage && !p.showSoil) buildDrainage(b, L, W, lv.yFound0);
+  if (p.showOutlets) buildPower(b, L, W, lv.yFl1, lv.yCeil0);
+  if (p.showVent) buildHeatPlant(b, L, W, lv.yFl1, lv.yFound0);
+  if (frame.spanMm > 4200) {
+    warnings.push(`Põrandatala sille on ${frame.spanMm} mm. Üle 4,2 m vajab lisakandeseina või suuremat tala.`);
+  }
+  if (p.removedWalls.includes("sein-kesk") && W > 4200) {
+    warnings.push("Kandesein on eemaldatud. Põrandatala sille on üle 4,2 m. Taasta sein või lisa tala ja postid.");
+  }
   if (p.showJoints) {
     buildJoints(
       b, L, W, lv.yWallTop, lv.yFl1, chase, p.rafterCC, p.vergeOverhang,
@@ -164,8 +175,8 @@ export function generateHouse(raw: Params, edits?: PlacedWindow[] | null): House
   return {
     members,
     params: p,
-    camera: [-reach * 0.35, reach * 0.72, -reach * 1.85],
-    target: [0, 1.15, 0],
+    camera: [-reach * 0.15, Math.max(3.6, ((roof.ridgeY - lv.yFound0) / 1000) * 1.05), -Math.max(13, reach * 2.7)],
+    target: [0, Math.max(1.1, ((roof.ridgeY - lv.yFound0) / 1000) * 0.32), 0],
     warnings,
     stats: {
       ridgeHeightMm: Math.round(roof.ridgeY - lv.yFound0),
@@ -316,7 +327,7 @@ function layoutBay(L: number, W: number, wallH: number, minX = 0, fixedX?: numbe
   };
 }
 
-function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chase: Chase, foundation: "madal" | "sugav") {
+function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chase: Chase, foundation: "post" | "lint" | "plaat") {
   const y0 = -FOUNDATION_D_MM;
   const y1 = 0;
   const yc = (y0 + y1) / 2;
@@ -339,12 +350,14 @@ function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chas
       sz: z1 - z0,
     });
   };
-  concrete(-out, sideInner, -out, W + out);
-  concrete(L - sideInner, L + out, -out, W + out);
-  concrete(sideInner, L - sideInner, -out, -out + fw);
-  concrete(sideInner, L - sideInner, W + out - fw, W + out);
-  for (const [x0, x1] of cutSpan(sideInner, L - sideInner, chase.x0 - 20, chase.x1 + 20)) {
-    concrete(x0, x1, mid - fw / 2, mid + fw / 2);
+  if (foundation === "lint") {
+    concrete(-out, sideInner, -out, W + out);
+    concrete(L - sideInner, L + out, -out, W + out);
+    concrete(sideInner, L - sideInner, -out, -out + fw);
+    concrete(sideInner, L - sideInner, W + out - fw, W + out);
+    for (const [x0, x1] of cutSpan(sideInner, L - sideInner, chase.x0 - 20, chase.x1 + 20)) {
+      concrete(x0, x1, mid - fw / 2, mid + fw / 2);
+    }
   }
 
   const beam = (nameNote: string, x0: number, x1: number, z0: number, z1: number, axis: "x" | "z") => {
@@ -373,56 +386,105 @@ function addFoundations(b: ModelBuilder, L: number, W: number, mid: number, chas
   for (const [x0, x1] of cutSpan(ALUSTALA_W_MM, L - ALUSTALA_W_MM, chase.x0 - 10, chase.x1 + 10)) {
     beam("Keskel", x0, x1, mid - ALUSTALA_W_MM / 2, mid + ALUSTALA_W_MM / 2, "x");
   }
-  const bury = foundation === "sugav" ? 1200 : 500;
-  const yFoot1 = y0;
-  const yFoot0 = y0 - bury;
-  addPiece(b, {
-    name: "Vundament",
-    section: foundation === "sugav" ? "1200 mm" : "500 mm",
-    color: "#9aa3a8",
-    layer: "vundament",
-    pile: "vundament",
-    kind: "concrete",
-    note: foundation === "sugav"
-      ? "Sügav tald külmumispiirist allpool, umbes 1,2 m."
-      : "Madal tald, umbes 0,5 m, koos külmakaitsega.",
-    cx: L / 2,
-    cy: (yFoot0 + yFoot1) / 2,
-    cz: W / 2,
-    sx: L + 200,
-    sy: bury,
-    sz: W + 200,
-  });
-  const wing = 1000;
-  const xps = (x0: number, x1: number, z0: number, z1: number) => {
-    const area = Math.abs((x1 - x0) * (z1 - z0)) / 1e6;
-    b.add({
-      name: "XPS külmakaitse",
-      section: "80 mm",
-      color: "#f3d27a",
+  if (foundation === "post") {
+    const spots: Array<[number, number]> = [];
+    const xs: number[] = [];
+    for (let x = 0; x < L - 400; x += 2200) xs.push(x);
+    xs.push(L);
+    const zs = [0, mid, W];
+    for (const z of zs) for (const x of xs) spots.push([x, z]);
+    for (let z = 2200; z < W - 400; z += 2200) {
+      if (Math.abs(z - mid) < 400) continue;
+      spots.push([0, z], [L, z]);
+    }
+    for (const [x, z] of spots) {
+      addPiece(b, {
+        name: "Kruvivai",
+        section: "Ø76",
+        color: "#5c656b",
+        layer: "vundament",
+        pile: "vundament",
+        kind: "sheet",
+        note: "Kruvivai postvundamendis. Samm umbes 2,2 m, ka kandeseina all.",
+        cx: x,
+        cy: -420,
+        cz: z,
+        sx: 76,
+        sy: 700,
+        sz: 76,
+      });
+      addPiece(b, {
+        name: "Postvundament",
+        section: "300×300",
+        color: C.concrete,
+        layer: "vundament",
+        pile: "vundament",
+        kind: "concrete",
+        note: "Betoonpost vaiade peal. Põranda all on tuulutatav tühi ruum, mitte betoonplaat.",
+        cx: x,
+        cy: -40,
+        cz: z,
+        sx: 300,
+        sy: 160,
+        sz: 300,
+      });
+    }
+    addPiece(b, {
+      name: "Kandur 45x195",
+      section: "45x195",
+      color: C.alu,
       layer: "vundament",
       pile: "vundament",
-      kind: "sheet",
-      areaM2: area,
-      note: "Horisontaalne külmakaitse talla kõrval, umbes 1 m lai.",
-      boxes: [{ cx: (x0 + x1) / 2, cy: yFoot1 - 40, cz: (z0 + z1) / 2, sx: Math.abs(x1 - x0), sy: 80, sz: Math.abs(z1 - z0) }],
+      kind: "timber",
+      note: "Topeltkandur postide peal.",
+      cx: L / 2,
+      cy: ALUSTALA_H_MM / 2,
+      cz: mid,
+      sx: L,
+      sy: ALUSTALA_H_MM,
+      sz: 45,
     });
-  };
-  xps(-wing, L + wing, -wing, 0);
-  xps(-wing, L + wing, W, W + wing);
-  xps(-wing, 0, 0, W);
-  xps(L, L + wing, 0, W);
-  b.add({
-    name: "Killustik",
-    section: "200 mm",
-    color: "#b7b2a8",
-    layer: "vundament",
-    pile: "vundament",
-    kind: "sheet",
-    volumeM3: ((L + 600) * (W + 600) * 200) / 1e9,
-    note: "Kapillaarkatkestus talla all.",
-    boxes: [{ cx: L / 2, cy: yFoot0 - 100, cz: W / 2, sx: L + 600, sy: 200, sz: W + 600 }],
-  });
+  }
+  if (foundation === "lint") {
+    const ring = (x0: number, x1: number, z0: number, z1: number) => {
+      addPiece(b, {
+        name: "Vundament",
+        section: "400 mm",
+        color: "#9aa3a8",
+        layer: "vundament",
+        pile: "vundament",
+        kind: "concrete",
+        note: "Lintvundamendi tald. Põranda all on tühi ruum, mitte täis betoonplokk.",
+        cx: (x0 + x1) / 2,
+        cy: y0 - 200,
+        cz: (z0 + z1) / 2,
+        sx: x1 - x0,
+        sy: 400,
+        sz: z1 - z0,
+      });
+    };
+    ring(-out, sideInner, -out, W + out);
+    ring(L - sideInner, L + out, -out, W + out);
+    ring(sideInner, L - sideInner, -out, sideInner);
+    ring(sideInner, L - sideInner, W + out - fw, W + out);
+  }
+  if (foundation === "plaat") {
+    addPiece(b, {
+      name: "Plaatvundament",
+      section: "180 mm",
+      color: C.concrete,
+      layer: "vundament",
+      pile: "vundament",
+      kind: "concrete",
+      note: "Plaatvundament. Paksus 180 mm, mitte pool meetrit täisplokki.",
+      cx: L / 2,
+      cy: -90,
+      cz: W / 2,
+      sx: L + 200,
+      sy: 180,
+      sz: W + 200,
+    });
+  }
 }
 
 function addFloor(
@@ -928,8 +990,8 @@ function addCeiling(
           name: "Laetalad 45x195",
           section: "50x200",
           color: C.joistC,
-          layer: "korrus",
-          pile: "korrus",
+          layer: "lagi",
+          pile: "lagi",
           note: "Vahelagi",
           cx: x,
           cy: (y0 + y1) / 2,
@@ -986,7 +1048,7 @@ function addCeiling(
         name: "Aurutõkkepaber",
         section: "kile",
         color: C.vapour,
-        layer: "kiled",
+        layer: "lagi",
         pile: "lagi-kile",
         kind: "membrane",
         areaM2: area,
@@ -998,7 +1060,7 @@ function addCeiling(
         name: "Sisevoodrilaud",
         section: "15 mm",
         color: C.lining,
-        layer: "kiled",
+        layer: "lagi",
         pile: "lagi-kile",
         kind: "sheet",
         areaM2: area,

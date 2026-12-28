@@ -12,12 +12,12 @@ export const DEFAULT_PARAMS: Params = {
   joistCC: 600,
   rafterCC: 900,
   floor: "laud",
-  foundation: "madal",
+  foundation: "post",
   showJoints: false,
   showBedroom: false,
-  showVent: false,
+  showVent: true,
   showInsulation: true,
-  showOutlets: false,
+  showOutlets: true,
   showLayout: false,
   extraRoom: false,
   showExtraDoor: false,
@@ -30,7 +30,9 @@ export const DEFAULT_PARAMS: Params = {
   showSolar: false,
   showStove: false,
   slopeExaggerated: false,
-  showPlumbing: false,
+  showPlumbing: true,
+  showDrainage: true,
+  showRain: true,
   showStorage: false,
   showSauna: false,
   showGarage: false,
@@ -55,7 +57,7 @@ export const LIMITS = {
 } as const;
 
 const FLOOR_TYPES: FloorType[] = ["laud", "parkett", "laminaat", "kork", "plaat"];
-const FOUNDATIONS: FoundationKind[] = ["madal", "sugav"];
+const FOUNDATIONS: FoundationKind[] = ["post", "lint", "plaat"];
 const ROOF_COVERS: RoofCover[] = ["kivi", "plekk", "bituumen"];
 const GROUND_LOOPS: GroundLoop[] = ["horisontaalne", "vertikaalne"];
 const BATTERY_PLACES: BatteryPlace[] = ["kuur", "maa"];
@@ -173,7 +175,9 @@ export function clampParams(p: Params): Params {
     eaveOverhang: n(p.eaveOverhang, LIMITS.eaveOverhang[0], LIMITS.eaveOverhang[1]),
     vergeOverhang: n(p.vergeOverhang, LIMITS.vergeOverhang[0], LIMITS.vergeOverhang[1]),
     floor,
-    foundation: FOUNDATIONS.includes(p.foundation) ? p.foundation : "madal",
+    foundation: FOUNDATIONS.includes(p.foundation) ? p.foundation : "post",
+    showDrainage: p.showDrainage !== false,
+    showRain: p.showRain !== false,
     studCC: frame.studCc,
     joistCC: frame.joistCc,
     rafterCC: n(p.rafterCC, LIMITS.rafterCC[0], LIMITS.rafterCC[1]),

@@ -45,7 +45,7 @@ export function cutSpan(s: number, e: number, h0: number, h1: number): Array<[nu
 
 export function gridCenters(start: number, end: number, cc: number): { centers: number[]; step: number } {
   if (!(end > start)) return { centers: [(start + end) / 2], step: cc };
-  const n = Math.max(1, Math.round((end - start) / Math.max(cc, 1)));
+  const n = Math.max(1, Math.ceil((end - start) / Math.max(cc, 1) - 1e-6));
   const step = (end - start) / n;
   const centers: number[] = [];
   for (let i = 0; i <= n; i++) centers.push(start + i * step);

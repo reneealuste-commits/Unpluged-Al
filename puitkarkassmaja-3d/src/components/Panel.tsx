@@ -1,6 +1,7 @@
 import type { PointerEvent } from "react";
-import { nf0, nf1, nf2, nf3, prettySection } from "../format";
+import { nf0, nf1, nf2, nf3, prettySection, shownSection } from "../format";
 import { assumptionLines } from "../model/assumptions";
+import { purchaseList } from "../model/purchase";
 import { whyLine } from "../model/explain";
 import { LIMITS } from "../model/constants";
 import { FLOOR_CHOICES } from "../model/floorFinish";
@@ -67,6 +68,9 @@ interface PanelProps {
   onSlope: (value: boolean) => void;
   onWetClose: () => void;
   onPlumbing: (value: boolean) => void;
+  onDrainage: (value: boolean) => void;
+  onRain: (value: boolean) => void;
+  tab: "moodud" | "konstruktsioon" | "avad" | "tehnosusteemid" | "materjalid";
   onStorage: (value: boolean) => void;
   onSauna: (value: boolean) => void;
   onGarage: (value: boolean) => void;
@@ -89,23 +93,41 @@ const WALLS: Array<{ id: WallId; label: string }> = [
   { id: "parem", label: "Parem viil" },
 ];
 
-export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, simple, canUndo, onUndo, onGarageHeat, onGarageFloor, onRemoveWall, onRestoreWall, onRestoreWalls, life, onCommitLife, drawing, draftLabel, selectedWallId, onToggleDraw, onPlan, onNudge, onSelectWall, layers, onToggleLayer, onSolar, onStove, onSlope, onWetClose, onPlumbing, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
+export function Panel({ model, report, params, waste, busy, onParam, onFloor, onFoundation, onRoof, onWaste, onSelect, onCsv, onPdf, sun, solar, daylight, windowId, onSun, onWindow, onWindowMove, onWindowRemove, onWindowAdd, onWindowsReset, onJoints, onBedroom, onVent, onInsulation, onOutlets, onLayout, onExtraRoom, onExtraDoor, simple, canUndo, onUndo, onGarageHeat, onGarageFloor, onRemoveWall, onRestoreWall, onRestoreWalls, life, onCommitLife, drawing, draftLabel, selectedWallId, onToggleDraw, onPlan, onNudge, onSelectWall, layers, onToggleLayer, onSolar, onStove, onSlope, onWetClose, onPlumbing, onDrainage, onRain, tab, onStorage, onSauna, onGarage, onGuest, onServices, onSoil, onWell, onGroundHeat, onGroundLoop, onSmart, onBatteryPlace, focusId, onFocus }: PanelProps) {
   const lines = assumptionLines(model);
   if (simple) {
     return (
       <aside className="panel">
         <header className="panel-intro">
-          <h1>Maja</h1>
-          <p>Kolm mõõtu ja eluolu. Ülejäänu on Täpsem all.</p>
+          <h1>Väike peremaja</h1>
+          <p>{nf0.format(params.length)} × {nf0.format(params.width)} mm. Köetav pind umbes {nf1.format((params.length * params.width) / 1e6)} m².</p>
         </header>
         <section className="block">
-          <div className="fields">
-            <Slider label="Maja pikkus" unit="mm" value={params.length} min={LIMITS.length[0]} max={LIMITS.length[1]} step={100} onChange={(v) => onParam("length", v)} />
-            <Slider label="Maja laius" unit="mm" value={params.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={100} onChange={(v) => onParam("width", v)} />
-            <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
+          <div className="presets">
+            <button type="button" className="btn" onClick={() => { onParam("length", 5000); onParam("width", 4000); onParam("wallHeight", 2300); onParam("pitch", 40); }}>Väike peremaja</button>
+            <button type="button" className="btn" onClick={() => { onParam("length", 5600); onParam("width", 4400); onParam("wallHeight", 2400); onParam("pitch", 38); }}>Paarile</button>
+            <button type="button" className="btn" onClick={() => { onParam("length", 10000); onParam("width", 6400); onParam("wallHeight", 2700); onParam("pitch", 22); }}>Ühekordne maja</button>
           </div>
+          <p className="readout"><span>Tellimisnimekiri</span><small>Puit on jagatud 3,0, 4,2, 4,8 ja 6,0 m lattideks. Täpne nimekiri on Konstruktori vaates, Materjalid.</small></p>
         </section>
-        <LifePanel compact canUndo={canUndo} onUndo={onUndo} life={life} onCommit={onCommitLife} params={params} />
+        <section className="block">
+          <h2>Tehnosüsteemid</h2>
+          <div className="chips">
+            <button type="button" className={params.showPlumbing ? "btn primary" : "btn"} onClick={() => onPlumbing(!params.showPlumbing)}>Vesi</button>
+            <button type="button" className={params.showDrainage ? "btn primary" : "btn"} onClick={() => onDrainage(!params.showDrainage)}>Drenaaž</button>
+            <button type="button" className={params.showRain ? "btn primary" : "btn"} onClick={() => onRain(!params.showRain)}>Vihmavesi</button>
+            <button type="button" className={params.showOutlets ? "btn primary" : "btn"} onClick={() => onOutlets(!params.showOutlets)}>Elekter</button>
+            <button type="button" className={params.showVent ? "btn primary" : "btn"} onClick={() => onVent(!params.showVent)}>Küte ja õhk</button>
+          </div>
+          <ul className="legend">
+            <li><i style={{ background: "#2f6fbf" }} /> Külm vesi</li>
+            <li><i style={{ background: "#c44536" }} /> Soe vesi</li>
+            <li><i style={{ background: "#8a6a3b" }} /> Drenaaž</li>
+            <li><i style={{ background: "#6d7c86" }} /> Vihmavesi</li>
+            <li><i style={{ background: "#e2b100" }} /> Elekter</li>
+            <li><i style={{ background: "#7eb6d6" }} /> Õhk</li>
+          </ul>
+        </section>
       </aside>
     );
   }
@@ -122,22 +144,20 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         </div>
         <h1>Puitkarkassmaja</h1>
         <p>
-          Puitkarkass. Vaikemaja mahub ehitusloata mõõtu. Suurema saad liuguritest. Puuduta detaili, et näha ristlõiget.
+          Puitkarkass. Mõõte saab muuta liuguritest. Puuduta detaili, et näha ristlõiget.
           Hinnakirja siin ei ole.
         </p>
       </header>
 
-      <section className="block">
+      <nav className="tabs" aria-label="Konstruktori vaade">
+        <span>{tab === "moodud" ? "Mõõdud" : tab === "konstruktsioon" ? "Konstruktsioon" : tab === "avad" ? "Avad ja seinad" : tab === "tehnosusteemid" ? "Tehnosüsteemid" : "Materjalid"}</span>
+      </nav>
+      <section className="block" hidden={tab !== "moodud"}>
         <h2>Maja mõõdud</h2>
         <div className="fields">
           <Slider label="Maja pikkus" unit="mm" value={params.length} min={LIMITS.length[0]} max={LIMITS.length[1]} step={100} onChange={(v) => onParam("length", v)} />
           <Slider label="Maja laius" unit="mm" value={params.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={100} onChange={(v) => onParam("width", v)} />
           <Slider label="Seina kõrgus" unit="mm" value={params.wallHeight} min={LIMITS.wallHeight[0]} max={LIMITS.wallHeight[1]} step={50} onChange={(v) => onParam("wallHeight", v)} />
-        </div>
-        <div className={`permit ${model.permit.level}`}>
-          <strong>{model.permit.title}</strong>
-          <span>{nf1.format(model.permit.footprintM2)} m² · harja kõrgus {nf2.format(model.permit.heightMm / 1000)} m</span>
-          <small>{model.permit.detail}</small>
         </div>
         <p className="readout">
           <span>Postide samm <strong>{nf0.format(model.frame.studCc)} mm</strong></span>
@@ -147,15 +167,26 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>Talade samm <strong>{nf0.format(model.frame.joistCc)} mm</strong> · {model.frame.joistName.replace("Põrandatalad ", "")}</span>
           <small>{model.frame.joistReason}</small>
         </p>
+        <div className="fields">
+          <Slider label="Katuse kalle" unit="°" value={params.pitch} min={LIMITS.pitch[0]} max={LIMITS.pitch[1]} step={1} onChange={(v) => onParam("pitch", v)} />
+          <Slider label="Räästa üleulatus" unit="mm" value={params.eaveOverhang} min={LIMITS.eaveOverhang[0]} max={LIMITS.eaveOverhang[1]} step={50} onChange={(v) => onParam("eaveOverhang", v)} />
+          <Slider label="Viilu üleulatus" unit="mm" value={params.vergeOverhang} min={LIMITS.vergeOverhang[0]} max={LIMITS.vergeOverhang[1]} step={50} onChange={(v) => onParam("vergeOverhang", v)} />
+        </div>
+      </section>
+      <section className="block" hidden={tab !== "konstruktsioon" && tab !== "tehnosusteemid" && tab !== "avad"}>
         <h3>Vundament</h3>
         <div className="choices" role="radiogroup" aria-label="Vundament">
-          <label className={params.foundation === "madal" ? "choice on" : "choice"}>
-            <input type="radio" name="foundation" checked={params.foundation === "madal"} onChange={() => onFoundation("madal")} />
-            <span>Madal tald<small>Umbes 0,5 m ja XPS külmakaitse ümber maja.</small></span>
+          <label className={params.foundation === "post" ? "choice on" : "choice"}>
+            <input type="radio" name="foundation" checked={params.foundation === "post"} onChange={() => onFoundation("post")} />
+            <span>Postvundament<small>Kruvivaiad umbes 2,2 m sammuga ja kandurid. Põranda all on tühi ruum.</small></span>
           </label>
-          <label className={params.foundation === "sugav" ? "choice on" : "choice"}>
-            <input type="radio" name="foundation" checked={params.foundation === "sugav"} onChange={() => onFoundation("sugav")} />
-            <span>Sügav tald<small>Umbes 1,2 m, külmumispiirist allpool.</small></span>
+          <label className={params.foundation === "lint" ? "choice on" : "choice"}>
+            <input type="radio" name="foundation" checked={params.foundation === "lint"} onChange={() => onFoundation("lint")} />
+            <span>Lintvundament<small>Betoonlint ümber maja. Põranda all ei ole täisplokki.</small></span>
+          </label>
+          <label className={params.foundation === "plaat" ? "choice on" : "choice"}>
+            <input type="radio" name="foundation" checked={params.foundation === "plaat"} onChange={() => onFoundation("plaat")} />
+            <span>Plaatvundament<small>180 mm plaat maja all.</small></span>
           </label>
         </div>
         <h3>Põrandatüüp</h3>
@@ -285,6 +316,20 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
           <span>
             Vesi ja kanalisatsioon
             <small>Külm ja soe vesi vannituppa ja kööginurka. Odav boiler tehnoruumis.</small>
+          </span>
+        </label>
+        <label className={params.showDrainage ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showDrainage} onChange={(event) => onDrainage(event.target.checked)} />
+          <span>
+            Drenaaž
+            <small>Perforeeritud toru ümber maja ja vaatluskaevud nurkades.</small>
+          </span>
+        </label>
+        <label className={params.showRain ? "choice on" : "choice"}>
+          <input type="checkbox" checked={params.showRain} onChange={(event) => onRain(event.target.checked)} />
+          <span>
+            Vihmavesi
+            <small>Rennid, allavoolutorud, lehtrid ja immutus.</small>
           </span>
         </label>
         <label className={params.showStorage ? "choice on" : "choice"}>
@@ -435,7 +480,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         ))}
       </section>
 
-      <SunAndWindows
+      {tab === "avad" ? <SunAndWindows
         sun={sun}
         solar={solar}
         daylight={daylight}
@@ -447,11 +492,19 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         onWindowRemove={onWindowRemove}
         onWindowAdd={onWindowAdd}
         onWindowsReset={onWindowsReset}
-      />
+      /> : null}
 
-      <section className="block" id="materjalid">
+      <section className="block" id="materjalid" hidden={tab !== "materjalid"}>
         <div className="block-head">
-          <h2>Materjalid</h2>
+          <h2>Tellimisnimekiri</h2>
+        </div>
+        <ul className="shop">
+          {purchaseList(model.members).slice(0, 24).map((row) => (
+            <li key={row.text}><small>{row.group}</small> {row.text}</li>
+          ))}
+        </ul>
+        <div className="block-head">
+          <h2>Lõikeloend</h2>
           <label className="waste">
             Kadu
             <input
@@ -596,7 +649,7 @@ export function Panel({ model, report, params, waste, busy, onParam, onFloor, on
         </div>
       </section>
 
-      <section className="block" id="eeldused">
+      <section className="block" id="eeldused" hidden={tab !== "materjalid"}>
         <h2>Eeldused</h2>
         <p className="fine">Peidetud sõlmed, mida lõikejoonisel ei ole, on lahendatud tavalise Eesti puitkarkassi järgi.</p>
         <ol className="assumptions">
@@ -805,7 +858,7 @@ export function SelectionCard({
       <dl>
         <div>
           <dt>{member.kind === "opening" ? "Ava" : "Ristlõige"}</dt>
-          <dd>{prettySection(member.section)}{member.kind === "opening" ? " mm" : ""}</dd>
+          <dd>{shownSection(member.name, member.section)}{member.kind === "opening" ? " mm" : ""}</dd>
         </div>
         {member.lengthMm ? (
           <div>
@@ -897,8 +950,14 @@ function SunAndWindows({
             Lisa {item.label.toLowerCase()}
           </button>
         ))}
-        <button type="button" className="btn tiny" onClick={() => onWindowAdd("vasak", 2)}>Lisa vasak viiluaken</button>
-        <button type="button" className="btn tiny" onClick={() => onWindowAdd("parem", 2)}>Lisa parem viiluaken</button>
+        {windows.some((win) => win.floor === "2") ? (
+          <>
+            <button type="button" className="btn tiny" onClick={() => onWindowAdd("vasak", 2)}>Lisa vasak viiluaken</button>
+            <button type="button" className="btn tiny" onClick={() => onWindowAdd("parem", 2)}>Lisa parem viiluaken</button>
+          </>
+        ) : (
+          <p className="fine">Viiluakent ei saa lisada, sest sellel majal ei ole teist korrust.</p>
+        )}
         <button type="button" className="btn tiny" onClick={onWindowsReset}>Taasta aknad</button>
       </div>
       <div className="win-list">

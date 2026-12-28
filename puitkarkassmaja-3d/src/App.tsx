@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { nf1, nf2 } from "./format";
+import { nf0, nf1 } from "./format";
 import { Panel, SelectionCard } from "./components/Panel";
 import { SceneView } from "./components/Scene";
 import { downloadCsv } from "./export/download";
@@ -40,8 +40,15 @@ export function App() {
   const [windowId, setWindowId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [mode, setMode] = useState<"lihtne" | "tapsem">("lihtne");
+  const [tab, setTab] = useState<"moodud" | "konstruktsioon" | "avad" | "tehnosusteemid" | "materjalid">("moodud");
+  const [view, setView] = useState<"3d" | "eest" | "kulg" | "pealt">("3d");
+  const [orbit, setOrbit] = useState(0);
   const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
   const [undo, setUndo] = useState<Params | null>(null);
+  const past = useRef<Params[]>([]);
+  const future = useRef<Params[]>([]);
+  const skipHistory = useRef(false);
+  const lastParams = useRef(params);
   const [life, setLife] = useState<LifeInput>({ age: 32, stuff: 2, cars: 1, kids: 0 });
   const [drawing, setDrawing] = useState(false);
   const [draftStart, setDraftStart] = useState<PlanPoint | null>(null);
@@ -51,6 +58,20 @@ export function App() {
   const narrow = useNarrow();
 
   const model = useMemo(() => generateHouse(params, edits), [params, edits]);
+  useEffect(() => {
+    if (skipHistory.current) {
+      skipHistory.current = false;
+      lastParams.current = params;
+      return;
+    }
+    if (lastParams.current !== params) {
+      past.current.push(lastParams.current);
+      if (past.current.length > 40) past.current.shift();
+      future.current = [];
+      lastParams.current = params;
+      setUndo(past.current[past.current.length - 1] ?? null);
+    }
+  }, [params]);
   const solar = useMemo(() => solarPosition(sun.day, sun.hour), [sun.day, sun.hour]);
   const daylight = useMemo(
     () => model.daylight.map((room) => ({ ...room, lit: litFloorShare(room.areaM2, room.windows, solar, sun.facing) })),
@@ -177,11 +198,29 @@ export function App() {
   return (
     <div className={`app snap-${narrow ? snap : "side"}`} data-members={model.stats.memberCount}>
       <header className="topbar">
-        <div className={`permit ${model.permit.level}`} aria-label="Ehitusluba">
-          <strong>{model.permit.title}</strong>
-          <span>{nf1.format(model.permit.footprintM2)} m² · {nf2.format(model.permit.heightMm / 1000)} m</span>
+        <div className="house-sum">
+          <strong>{nf0.format(params.length)} × {nf0.format(params.width)} mm</strong>
+          <span>{nf1.format((params.length * params.width) / 1e6)} m²</span>
         </div>
-        <button type="button" className="btn" onClick={() => { setFocusId(null); setResetToken((n) => n + 1); }}>Vaade</button>
+        <button type="button" className="btn" onClick={() => { setFocusId(null); setView("3d"); setResetToken((n) => n + 1); }}>3D</button>
+        <button type="button" className="btn" onClick={() => { setView("eest"); setResetToken((n) => n + 1); }}>Eest</button>
+        <button type="button" className="btn" onClick={() => { setView("kulg"); setResetToken((n) => n + 1); }}>Küljelt</button>
+        <button type="button" className="btn" onClick={() => { setView("pealt"); setResetToken((n) => n + 1); }}>Pealt</button>
+        <button type="button" className="btn" onClick={() => {
+          const prev = past.current.pop();
+          if (!prev) return;
+          future.current.push(params);
+          skipHistory.current = true;
+          setParams(prev);
+          setUndo(past.current[past.current.length - 1] ?? null);
+        }}>Võta tagasi</button>
+        <button type="button" className="btn" onClick={() => {
+          const next = future.current.pop();
+          if (!next) return;
+          past.current.push(params);
+          skipHistory.current = true;
+          setParams(next);
+        }}>Tee uuesti</button>
         {mode === "tapsem" ? (
           <button type="button" className="btn" aria-pressed={exploded} onClick={() => setExploded((value) => !value)}>Plahvatus</button>
         ) : null}
@@ -193,6 +232,8 @@ export function App() {
           selectedId={selectedId}
           exploded={exploded}
           resetToken={resetToken}
+          view={view}
+          onOrbit={setOrbit}
           facingDeg={sun.facing}
           azimuthDeg={solar.azimuthDeg}
           altitudeDeg={solar.altitudeDeg}
@@ -219,7 +260,7 @@ export function App() {
           }}
         />
         <div className="compass-hud" aria-label="Kompass">
-          <div className="rose">
+          <div className="rose" style={{ transform: `rotate(${-orbit}deg)` }}>
             <span className="rose-n">P</span>
             <span className="rose-e">I</span>
             <span className="rose-s">L</span>
@@ -227,7 +268,7 @@ export function App() {
             <span className="rose-house" style={{ transform: `rotate(${sun.facing}deg)` }} />
             <span className="rose-sun" style={{ transform: `rotate(${solar.azimuthDeg}deg)` }} />
           </div>
-          <small>Põhi · päike {compassName(solar.azimuthDeg)}</small>
+          <small>Põhi</small>
         </div>
         {drawing && draftLabel ? <p className="draw-label">{draftLabel}</p> : null}
         {selected ? (
@@ -244,8 +285,18 @@ export function App() {
       </div>
       <ControlSheet snap={narrow ? snap : "side"} onSnap={setSnap}>
         <div className="mode-switch" role="tablist" aria-label="Vaade">
-          <button type="button" className={mode === "lihtne" ? "btn primary" : "btn"} onClick={() => setMode("lihtne")}>Lihtne</button>
-          <button type="button" className={mode === "tapsem" ? "btn primary" : "btn"} onClick={() => { setMode("tapsem"); if (narrow) setSnap("half"); }}>Täpsem</button>
+          {mode === "lihtne" ? (
+            <button type="button" className="btn primary" onClick={() => { setMode("tapsem"); if (narrow) setSnap("half"); }}>Konstruktori vaade</button>
+          ) : (
+            <>
+              <button type="button" className="btn" onClick={() => setMode("lihtne")}>Tagasi</button>
+              {(["moodud", "konstruktsioon", "avad", "tehnosusteemid", "materjalid"] as const).map((id) => (
+                <button key={id} type="button" className={tab === id ? "btn primary" : "btn"} onClick={() => setTab(id)}>
+                  {id === "moodud" ? "Mõõdud" : id === "konstruktsioon" ? "Konstruktsioon" : id === "avad" ? "Avad ja seinad" : id === "tehnosusteemid" ? "Tehnosüsteemid" : "Materjalid"}
+                </button>
+              ))}
+            </>
+          )}
         </div>
       <Panel
         model={model}
@@ -278,7 +329,8 @@ export function App() {
           const span = wall === "ees" || wall === "taga" ? params.length : params.width;
           const width = floor === 2 ? 800 : 1000;
           const taken = list.filter((win) => win.wall === wall && win.floor === floor);
-          let at = 360;
+          if (floor === 2 && !model.upperStorey) return;
+          let at = -1;
           for (let cursor = 280; cursor < span - width - 280; cursor += 120) {
             const hits = taken.some((win) => cursor < win.at + win.width + 200 && cursor + width > win.at - 200);
             if (!hits) {
@@ -286,6 +338,7 @@ export function App() {
               break;
             }
           }
+          if (at < 0) return;
           const win: PlacedWindow = {
             id,
             wall,
@@ -360,6 +413,9 @@ export function App() {
         onStove={(value) => setParams((current) => ({ ...current, showStove: value }))}
         onSlope={(value) => setParams((current) => ({ ...current, slopeExaggerated: value }))}
         onPlumbing={(value) => setParams((current) => ({ ...current, showPlumbing: value }))}
+        onDrainage={(value) => setParams((current) => ({ ...current, showDrainage: value }))}
+        onRain={(value) => setParams((current) => ({ ...current, showRain: value }))}
+        tab={tab}
         onStorage={(value) => setParams((current) => ({ ...current, showStorage: value }))}
         onSauna={(value) => setParams((current) => ({ ...current, showSauna: value }))}
         onGarage={(value) => setParams((current) => ({ ...current, showGarage: value }))}

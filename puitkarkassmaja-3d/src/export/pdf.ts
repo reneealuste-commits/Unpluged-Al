@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import fontUrl from "../assets/DejaVuSans-subset.ttf?url";
-import { nf0, prettySection } from "../format";
+import { nf0, shownSection } from "../format";
 import type { HouseModel } from "../model/types";
 import { withWaste, type QuantityReport } from "../model/quantities";
 
@@ -55,7 +55,7 @@ export async function downloadPdf(model: HouseModel, report: QuantityReport, was
       const running = (row.lengthMm / 1000) * row.count;
       body.push([
         group.name,
-        prettySection(group.section),
+        shownSection(group.name, group.section),
         nf0.format(row.lengthMm),
         nf0.format(row.count),
         running.toFixed(2).replace(".", ","),
@@ -93,7 +93,10 @@ export async function downloadPdf(model: HouseModel, report: QuantityReport, was
     headStyles: { font: "DejaVu", fontStyle: "normal", fillColor: [90, 70, 48], textColor: 255 },
   });
 
+  const used = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 40;
+  if (used > 168) doc.addPage();
   autoTable(doc, {
+    startY: used > 168 ? 16 : used + 8,
     head: [["Muu", "m³", `m³ +${wastePct}%`]],
     body: [
       ["Vundament", report.concreteM3.toFixed(2).replace(".", ","), withWaste(report.concreteM3, wastePct).toFixed(2).replace(".", ",")],

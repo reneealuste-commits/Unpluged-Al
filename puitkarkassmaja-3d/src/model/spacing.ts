@@ -48,6 +48,21 @@ export function joistSpanMm(widthMm: number): number {
   return Math.round(widthMm / 2 - 92);
 }
 
+/** Rafter depth for Estonian snow, from the sloping length. Spacing never exceeds the figure named here. */
+export function chooseRafter(lengthMm: number): { depth: number; cc: number; name: string } {
+  if (lengthMm <= 4500) return { depth: 145, cc: 900, name: "Katusesarikad 45x145" };
+  if (lengthMm <= 6000) return { depth: 195, cc: 600, name: "Katusesarikad 45x195" };
+  return { depth: 245, cc: 400, name: "Katusesarikad 45x245" };
+}
+
+/** Interior supports so no floor bay is longer than about 4.2 m. */
+export function bearingZs(widthMm: number): number[] {
+  const bays = Math.max(1, Math.ceil(widthMm / 4200));
+  const zs: number[] = [];
+  for (let i = 1; i < bays; i++) zs.push(Math.round((widthMm * i) / bays));
+  return zs;
+}
+
 export function chooseFrame(widthMm: number, floor: FloorType): FrameChoice {
   const spanMm = joistSpanMm(widthMm);
   const floorName = FLOOR_NAME[floor];

@@ -369,12 +369,24 @@ function CompassRose({ azimuth, facing, place }: { azimuth: number; facing: numb
   );
 }
 
+function viewLook(model: HouseModel, view: "3d" | "eest" | "kulg" | "pealt") {
+  const reach = Math.max(model.params.length, model.params.width) / 1000;
+  const ridge = model.stats.ridgeHeightMm / 1000;
+  const target: [number, number, number] = [0, ridge * 0.38, 0];
+  if (view === "eest") return { camera: [0, ridge * 0.45, -Math.max(9, reach * 1.8)] as [number, number, number], target };
+  if (view === "kulg") return { camera: [Math.max(9, reach * 1.8), ridge * 0.45, 0] as [number, number, number], target };
+  if (view === "pealt") return { camera: [0.01, Math.max(12, reach * 2.2), 0.01] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
+  return { camera: model.camera, target: model.target };
+}
+
 function World({
   model,
   layers,
   selectedId,
   exploded,
   resetToken,
+  view,
+  onOrbit,
   facingDeg,
   azimuthDeg,
   altitudeDeg,
@@ -390,6 +402,8 @@ function World({
   selectedId: string | null;
   exploded: boolean;
   resetToken: number;
+  view: "3d" | "eest" | "kulg" | "pealt";
+  onOrbit: (deg: number) => void;
   facingDeg: number;
   azimuthDeg: number;
   altitudeDeg: number;
@@ -403,7 +417,7 @@ function World({
   const draw = useDraw(model, layers, selectedId, focus);
   const look = focus
     ? { camera: yawPoint(focus.eye, facingDeg), target: yawPoint(focus.target, facingDeg) }
-    : { camera: model.camera, target: model.target };
+    : viewLook(model, view);
   const selected = model.members.find((member) => member.id === selectedId && layers[member.layer]) ?? null;
   const night = altitudeDeg <= 0;
   const house = (
@@ -503,6 +517,10 @@ function World({
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
         enabled={!floorActive}
+        onChange={(event) => {
+          const controls = event?.target as { getAzimuthalAngle?: () => number } | undefined;
+          if (controls?.getAzimuthalAngle) onOrbit((controls.getAzimuthalAngle() * 180) / Math.PI);
+        }}
       />
       <CameraRig cameraPos={look.camera} target={look.target} token={resetToken} />
     </>
@@ -536,6 +554,8 @@ export function SceneView(props: {
   selectedId: string | null;
   exploded: boolean;
   resetToken: number;
+  view: "3d" | "eest" | "kulg" | "pealt";
+  onOrbit: (deg: number) => void;
   facingDeg: number;
   azimuthDeg: number;
   altitudeDeg: number;
@@ -564,6 +584,8 @@ export function SceneView(props: {
         selectedId={props.selectedId}
         exploded={props.exploded}
         resetToken={props.resetToken}
+        view={props.view}
+        onOrbit={props.onOrbit}
         facingDeg={props.facingDeg}
         azimuthDeg={props.azimuthDeg}
         altitudeDeg={props.altitudeDeg}

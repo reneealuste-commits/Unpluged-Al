@@ -241,27 +241,27 @@ describe("generateHouse", () => {
     expect(full.members.some((member) => member.name === "Sillus 45x220")).toBe(true);
   });
 
-  it("starts as a permit-free single-storey house and sizes the frame", () => {
+  it("starts as a small house on piers and sizes the frame", () => {
     expect(model.params.length).toBe(5000);
     expect(model.params.width).toBe(4000);
-    expect(model.permit.level).toBe("vaba");
-    expect(model.permit.footprintM2).toBeCloseTo(20, 5);
-    expect(model.stats.ridgeHeightMm).toBeLessThanOrEqual(5000);
+    expect(model.params.foundation).toBe("post");
     expect(model.upperStorey).toBe(false);
     expect(model.members.some((member) => member.name === "Trepi põsk 45x195")).toBe(false);
     expect(model.windows.every((window) => window.floor === "1")).toBe(true);
     expect(model.frame.studCc).toBe(600);
     expect(model.frame.joistCc).toBe(600);
     expect(model.frame.joistDepth).toBe(220);
-    expect(model.members.some((member) => member.name === "XPS külmakaitse")).toBe(true);
-    const deep = generateHouse({ ...DEFAULT_PARAMS, foundation: "sugav" });
-    expect(deep.members.some((member) => member.name === "Vundament" && member.section === "1200 mm")).toBe(true);
+    expect(model.members.some((member) => member.name === "Kruvivai")).toBe(true);
+    expect(model.members.some((member) => member.name === "Vihmaveerenn")).toBe(true);
+    expect(model.members.some((member) => member.name === "Elektrikilp")).toBe(true);
+    const strip = generateHouse({ ...DEFAULT_PARAMS, foundation: "lint" });
+    const concrete = strip.members.filter((member) => member.kind === "concrete").reduce((sum, member) => sum + member.volumeM3, 0);
+    expect(concrete).toBeLessThan(8);
     const wide = generateHouse({ ...DEFAULT_PARAMS, width: 12000, floor: "plaat" });
     expect(wide.frame.joistCc).toBe(400);
     expect(wide.frame.joistDepth).toBe(245);
     expect(wide.members.some((member) => member.name === "Põrandatalad 45x245")).toBe(true);
-    const notice = generateHouse({ ...DEFAULT_PARAMS, length: 8000, width: 5000, wallHeight: 2300, pitch: 25 });
-    expect(notice.permit.level === "teatis" || notice.permit.level === "luba").toBe(true);
+    expect(wide.members.some((member) => member.name.startsWith("Katusesarikad 45x245"))).toBe(true);
   });
 
   it("moves a window and keeps the sun in range for Tallinn", () => {

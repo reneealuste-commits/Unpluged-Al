@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ModelBuilder } from "./builder";
 import { BATTEN_CC_MM, C, RAFTER_D_MM } from "./constants";
+import { chooseRafter } from "./spacing";
 import { cutSpan, gridCenters } from "./geom";
 import { addPiece, addRun } from "./pieces";
 import type { Chase } from "./shared";
@@ -111,15 +112,18 @@ export function buildRoof(
   const front = makeSlope("front", W, wallTop, pitchRad, eave, ridgeGap);
   const back = makeSlope("back", W, wallTop, pitchRad, eave, ridgeGap);
   const ridgeY = wallTop + Math.tan(pitchRad) * (W / 2);
-  const rafters = rafterXs(L, verge, rafterCC, chase);
+  const probe = makeSlope("front", W, wallTop, pitchRad, eave, ridgeGap);
+  const choice = chooseRafter(probe.length);
+  const rafters = rafterXs(L, verge, Math.min(rafterCC, choice.cc), chase);
   const step = rafters.step;
+  const rafterD = choice.depth;
 
   for (const sl of [front, back]) {
     for (const x of rafters.xs) {
-      const p = point(sl, sl.length / 2, RAFTER_D_MM / 2, x);
+      const p = point(sl, sl.length / 2, rafterD / 2, x);
       addPiece(b, {
-        name: "Katusesarikad 45x145",
-        section: "50x150",
+        name: choice.name,
+        section: `45x${choice.depth}`,
         color: C.rafter,
         layer: "katus",
         pile: "katus",
@@ -127,11 +131,11 @@ export function buildRoof(
         cy: p.y,
         cz: p.z,
         sx: 45,
-        sy: RAFTER_D_MM,
+        sy: rafterD,
         sz: sl.length,
         rot: [sl.rotX, 0, 0],
       });
-      const c = point(sl, sl.length / 2, RAFTER_D_MM + 30, x);
+      const c = point(sl, sl.length / 2, rafterD + 30, x);
       addPiece(b, {
         name: "Latt 25x50",
         section: "25x50",
@@ -148,15 +152,15 @@ export function buildRoof(
         rot: [sl.rotX, 0, 0],
       });
     }
-    addCover(b, sl, L, verge, "Tuuletõke", "kile", C.windMem, "membrane", 8, RAFTER_D_MM + 4, "katus-kile");
-    addCover(b, sl, L, verge, "Aluskate", "kile", C.underlay, "membrane", 8, RAFTER_D_MM + 12, "katus-kile");
+    addCover(b, sl, L, verge, "Tuuletõke", "kile", C.windMem, "membrane", 8, rafterD + 4, "katus-kile");
+    addCover(b, sl, L, verge, "Aluskate", "kile", C.underlay, "membrane", 8, rafterD + 12, "katus-kile");
     const spec = COVERS[cover];
     if (cover === "bituumen") {
-      addCover(b, sl, L, verge, "Katuse alusplaat", "OSB 22", C.osb, "sheet", 22, RAFTER_D_MM + 70, "katus-kile", 0, "Täisalus sindli all. Roovi selle katte juures ei ole.");
+      addCover(b, sl, L, verge, "Katuse alusplaat", "OSB 22", C.osb, "sheet", 22, rafterD + 70, "katus-kile", 0, "Täisalus sindli all. Roovi selle katte juures ei ole.");
     } else {
       addBattens(b, sl, L, verge, chase);
     }
-    addCover(b, sl, L, verge, spec.name, spec.section, spec.color, "roofing", spec.thick, RAFTER_D_MM + 112, "katus-kile", (chase.sx * chase.sz) / 2e6, spec.note);
+    addCover(b, sl, L, verge, spec.name, spec.section, spec.color, "roofing", spec.thick, rafterD + 112, "katus-kile", (chase.sx * chase.sz) / 2e6, spec.note);
     addWindBraces(b, sl, L, chase);
   }
   const panels = solarSpots(front, L, verge, chase);

@@ -36,7 +36,7 @@ export function downloadCsv(model: HouseModel, report: QuantityReport, wastePct:
       const volume = row.volumeM3;
       rows.push([
         group.name,
-        group.section,
+        group.name.match(/\d+x\d+/)?.[0] ?? group.section,
         String(row.lengthMm),
         String(row.count),
         csvNum(running, 2),

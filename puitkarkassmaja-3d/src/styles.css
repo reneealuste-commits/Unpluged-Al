@@ -79,8 +79,8 @@ button { cursor: pointer; }
   background: #c9c0b4;
 }
 .sheet-body { overflow: auto; min-height: 0; overscroll-behavior: contain; }
-.mode-switch { display: flex; gap: 8px; padding: 0 16px 8px; }
-.mode-switch .btn { flex: 1; min-height: 44px; }
+.mode-switch { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+.mode-switch .btn { flex: 0 1 auto; min-height: 44px; }
 .sel-dock {
   position: absolute;
   z-index: 3;
@@ -291,6 +291,14 @@ button { cursor: pointer; }
 .fold { margin-top: 8px; }
 .fold summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
 .choice.on { border-color: var(--pine); background: #f3faf6; }
+.house-sum { display: flex; flex-direction: column; line-height: 1.15; }
+.house-sum span { font-size: 12px; color: #5c6560; }
+.presets, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.legend { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.shop { margin: 0; padding-left: 18px; }
+.shop small { color: #5c6560; margin-right: 6px; }
+.tabs { font-weight: 650; margin: 0 0 8px; }
 .permit {
   display: flex;
   flex-direction: column;

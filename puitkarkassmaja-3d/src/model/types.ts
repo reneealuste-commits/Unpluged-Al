@@ -44,7 +44,7 @@ export type FloorType = "laud" | "parkett" | "laminaat" | "kork" | "plaat";
 export type RoofCover = "kivi" | "plekk" | "bituumen";
 export type GroundLoop = "horisontaalne" | "vertikaalne";
 export type BatteryPlace = "kuur" | "maa";
-export type FoundationKind = "madal" | "sugav";
+export type FoundationKind = "post" | "lint" | "plaat";
 export type GarageHeat = "kylm" | "soe";
 export type GarageFloor = "betoon" | "killustik";
 
@@ -80,7 +80,7 @@ export interface Params {
   joistCC: number;
   rafterCC: number;
   floor: FloorType;
-  /** Shallow frost-protected footing, or a deep footing below the frost line. */
+  /** Piers, a hollow strip, or a slab. */
   foundation: FoundationKind;
   /** Generic fasteners and seals. Off until the user asks to see the joints. */
   showJoints: boolean;
@@ -118,6 +118,10 @@ export interface Params {
   slopeExaggerated: boolean;
   /** Cold and hot pipes, drains, and a water heater in the technical room. */
   showPlumbing: boolean;
+  /** Perimeter drainage and inspection wells. */
+  showDrainage: boolean;
+  /** Gutters, downspouts and an underground rain collector. */
+  showRain: boolean;
   /** A shelf indoors and a separate timber tool shed. */
   showStorage: boolean;
   showSauna: boolean;

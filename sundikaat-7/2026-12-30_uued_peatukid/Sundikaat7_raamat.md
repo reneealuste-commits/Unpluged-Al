@@ -2,7 +2,7 @@
 
 ## Renee Aluste
 
-Käsikirja koondversioon. Uuendatud 30.12.2026 (Tallinna aeg). Alus: hoidla main-haru 01.11.2026 peatükifailid; täiendused: XX peatükk (08.11.2026), XXI peatükk, XXII peatükk (e-valimised, 1.12.2026) ja XXIII peatükk (illuminaadid ja Rothschildid, 1.12.2026); täiendus 30.12.2026: XXIV peatükk (Sorose raha jälg), XXV peatükk (Protei), XXVI peatükk (Raadio Vaba Euroopa ja Sorose arhiiv) ja XXVII peatükk (M/S Estonia).
+Käsikirja koondversioon. Uuendatud 30.12.2026 (Tallinna aeg). Alus: hoidla main-haru 01.11.2026 peatükifailid; täiendused: XX peatükk (08.11.2026), XXI peatükk, XXII peatükk (e-valimised, 1.12.2026) ja XXIII peatükk (illuminaadid ja Rothschildid, 1.12.2026); täiendus 30.12.2026: XXIV peatükk (Sorose raha jälg), XXV peatükk (Protei), XXVI peatükk (Raadio Vaba Euroopa ja Sorose arhiiv) ja XXVII peatükk (M/S Estonia); XXII peatüki täiendus „Uuendus: audit, mis ütles „ei” (2025–2026)”.
 
 
 ---
@@ -1743,6 +1743,62 @@ Selles loos on kolm kihti. Alumine kiht on päris: Riigikohus tõesti leidis 202
 
 Tarmo pani kuvatõmmise kõrvale ja kirjutas: *Kõige lihtsam võltsing ei muuda ühtegi numbrit. Ta muudab ainult kuupäeva.*
 
+### Uuendus: audit, mis ütles „ei” (2025–2026)
+
+Tarmo võttis e-valimiste kausta kuu aega hiljem uuesti lahti. „Eelmine kord kontrollisin, mida poliitik rääkis,” ütles ta. „Sel korral vaatan, kes selle tarkvara kirjutab, kelle oma see firma on ja mida üks „ei” tähendab.”
+
+**Kes kirjutab IVXV-d**
+
+**[F]** E-hääletamise süsteem IVXV on kirjutatud Javas (Java 21) ja on kasutusel alates 2017. aastast. Peatöövõtja on Cybernetica AS, nagu eespool kirjas. Alltöövõtja on **Smartmatic-Cybernetica Centre of Excellence for Internet Voting OÜ** (registrikood 12679959), asutatud 26. juunil 2014, aadress Soola tn 3, Tartu. Alates 16. augustist 2023 kuulus sellest 82,95% Hollandi firmale Smartmatic International Holding B.V. ja 17,05% Cybernetica AS-ile. Registris on tegeliku kasusaajana märgitud Antonio Mugica. (allikad 21, 22)
+
+**[F]** 30. detsembri 2026 seisuga näitab Äripäeva Radar, et ettevõte kannab nüüd nime **TIVI VOTING TECHNOLOGIES OÜ**. Pärast seda, kui Hollandi emaettevõtja 2026. aastal oma laenu kapitaliks muutis, kuulub alates 2. aprillist 2026 Smartmatic International Holding B.V.-le 90,62% ja Cybernetica AS-ile 9,38%. (allikad 21, 22)
+
+**[F]** Ettevõtte 2024. aasta müügitulu oli 629 499 eurot, sellest Eestis 291 132 eurot; mujalt tuli tulu muu hulgas Beninist, Kanadast ja Hollandist. 2025. aasta müügitulu oli 518 635 eurot. 2025. aasta aruande järgi olid ettevõtte olulisemad projektid IVXV edasiarendamine Cybernetica AS-i alltöövõtjana, ettevalmistused 2025. aasta kohalike omavalitsuste ja 2027. aasta Riigikogu valimisteks, veebihääletuse toetamine 2025. aasta kohalikel valimistel ning osalemine Eesti m-hääletuse rakenduse arenduses, samuti Cybernetica alltöövõtjana. (allikad 21, 22)
+
+**[O]** Rahajälg on seega kolmesammuline: Eesti riik tellib valimisteenistuse kaudu süsteemi Cybernetica AS-ilt ja Cybernetica tellib osa tööst alltöövõtjalt, mille enamusomanik on välismaine. Kui palju riigi rahast täpselt selle alltöövõtjani jõudis, ei ole nendest avalikest andmetest eraldi näha.
+
+**[F]** Cybernetica ise asutati 1997. aastal Eesti Teaduste Akadeemia Küberneetika Instituudi rakendusuuringute üksuse järeltulijana. (allikas 23)
+
+**Süüdistused USA-s**
+
+**[F]** 2024. aasta augustis esitasid USA prokurörid süüdistuse Smartmaticu kaasasutajale Roger Piñatele, Jorge Miguel Vasquezile ja Elie Morenole, väites, et aastatel 2015–2018 maksti Filipiinide valimiskomisjoni esimehele umbes miljon dollarit altkäemaksu. 2025. aasta oktoobris lisati süüdistatavaks ka Smartmaticu emafirma SGO Corporation Ltd. Süüdistatavad eitavad süüd. Süüdistus ei väida, et valimistulemusi oleks võltsitud. (allikad 24, 25)
+
+**[O]** Süüdistus ei ole süüdimõist. USA süüdistus puudutab Filipiine, mitte Eesti valimisi, ja ühegi nimetatud allika järgi ei ole Eesti alltöövõtjat ega Eesti valimiste korraldajaid selles asjas süüdistatud. Sellegipoolest on kodanikul õigus teada, kellele kuulub firma, mis kirjutab osa tema hääletamise tarkvarast.
+
+**Korduv krüptogramm: üks analüüs teiselt poolt**
+
+**[F]** KOV 2025 korduslugemisel peatus audiitori tööriist korduva krüptogrammi tõttu; ametlik selgitus on eespool väidete 1 ja 5 juures. Blogi „Üks Tartu krants” kirjutas 30. novembril 2025 samast juhtumist pikema analüüsi. Blogi järgi andis auditirakenduse esimene kontroll korduslugemisel veateate: „E-valimiskasti verifitseerimise logid on terviklikud: ei”. (allikas 26)
+
+**[O]** Blogi autor järeldab, et vähemalt üks täiesti seaduslik elektrooniline hääl jäi tarkvaravea tõttu lugemata. Tema sõnul ei võimaldanud ei riigi valimisteenistus, Vabariigi Valimiskomisjon ega Riigikohus juhtumit täiendavalt kontrollida ega hääli uuesti lugeda. See on blogi autori analüüs ja järeldus, mitte ametlikult tuvastatud fakt. Blogi ise märgib, et valimiskasti terviklikkust tagavad tegelikult kolm kontrolli koos. (allikas 26)
+
+Tarmo kirjutas plokki: *„Audit ütles ühe kontrolli kohta „ei”, aga kordusloendust ei lubatud.”* See lause kirjeldab blogi seisukohta. Audiitor FocusIT kirjutas oma lõpparuandes, et pärast logide analüüsi läbiti kontroll edukalt.
+
+**Erimeelsused komisjonis, jaanuar 2026**
+
+**[F]** 2026. aasta jaanuaris jäi ära Riigikogu korruptsioonivastase erikomisjoni kavandatud arutelu e-valimiste auditeerimissüsteemi üle. Komisjoni esimees Anastassia Kovalenko-Kõlvart süüdistas koalitsiooni saadikuid komisjoni töö nurjamises. Tema sõnul sai valimisteenistus auditeerimissüsteemi probleemidest teada juba 2025. aasta veebruaris, tükk aega enne valimisi, ja talle jäi mulje, et valimisteenistus hoidis info enda teada. Ta küsis ka, kas audiitor teadis, et peab ohustsenaariumeid testima. (allikas 27)
+
+**[F]** Koalitsiooni komisjoniliikmed selgitasid oma otsust teisiti. Eesti 200 esindaja ütles, et komisjon oli teemat juba kolmel korral arutanud; Reformierakonna esindaja sõnul kuulub e-valimiste turvalisuse kontroll riigi valimisteenistuse ja RIA pädevusse. Valimisteenistuse juht Arne Koitmäe vastas, et Tarvo Treier (kelle katse on eespool kirjeldatud: 17 kunstlikust veastsenaariumist tuvastas tööriist viis) ei avastanud auditeerimises viga ega e-hääletamises turvaauku. Koitmäe sõnul on valimisteenistus teinud TalTechi teadlastega koostööd alates 2024. aastast, et muuta auditeerimine automatiseeritumaks; Euroopa Parlamendi valimisteks lisati audiitorrakendusse automatiseeritud krüptogrammide kontroll. (allikas 27)
+
+Tarmo luges seda ja ohkas. „Neli koalitsioonisaadikut ütleb, et see pole õige komisjon. Opositsioon ütleb, et see on just õige komisjon. Valija tahaks lihtsalt teada, millises toas sellest räägitakse.”
+
+**Mis räägib teise poole kasuks**
+
+**[F]** Delfi faktikontroll 31. oktoobrist 2025 tõi välja, et korduslugemisel läbiti krüptogrammide kontroll edukalt ning krüptogramme ei olnud lisatud, muudetud, vahetatud ega kustutatud. (allikas 28)
+
+**[F]** Delfi faktikontroll 9. jaanuarist 2026 leidis, et üks levinud e-valimisi kritiseeriv „raport” sisaldab põhipunktides valeväiteid. Samas kinnitas Delfi, et ühes kriitikapunktis on tõetera: 2023. aastal nentis kohus, et tal puudub tehniline võimekus kontrollida e-hääletamise süsteemi sama põhjalikult kui audiitorid, ja selle järel kirjutati seadusesse e-hääletamise reeglid selgemalt. (allikas 12)
+
+**[F]** OSCE demokraatlike institutsioonide ja inimõiguste büroo ODIHR soovitas 2025. aasta juunis oma õiguslikus arvamuses (soovitus G) määratleda seaduses selgelt kõik e-hääletamise kontrolli ja järelevalve vormid ning tagada, et neid kontrolle teeksid sõltumatud organid. (allikas 10)
+
+**Mida Tarmo sellest arvab**
+
+**[F]** IVXV avaliku lähtekoodi järgi on audiitorrakendus *auditor* tööriist, mis kontrollib teiste tööriistade toimingute õigsust: miksimise tõendit, dekrüpteerimise tõendit ja logide terviklikkust. Valimissedelite loomine ei kuulu selle ülesannete hulka. Iga e-hääl antakse elektrooniliselt ID-kaardi, Mobiil-ID või Smart-ID abil. (allikad 14, 19)
+
+**[O]** Tarmo: „Amatöör kardab, et audiitor lisab hääli. Professionaal kardab, et kontroll ütleb „OK”, kui ta peaks ütlema „ei”. Pluss see, et audiitori valib sama korraldaja, keda auditeeritakse.” Delfi järgi valitakse audiitor hankega ja tal peab olema rahvusvaheline infosüsteemide audiitori CISA sertifikaat; kuidas 2025. aasta hange kulges, on kirjas väite 4 juures. (allikas 12)
+
+**[O]** Tarmo kirjutas kausta kaanele kaks lauset. Esimene: **„Eesti valimiste tuumtarkvara alltöövõtja on 83% ulatuses välismaise firma käes, mille juhte süüdistatakse USA-s altkäemaksus.”** See kirjeldab olukorda 2025. aasta kohalike valimiste ajal; 2026. aastal on välisomaniku osa 90,62%. Teine lause tuli kohe esimese alla: **peatöövõtja on Eesti ettevõte Cybernetica AS ja lähtekood on igaühele avalik.** Riigikohtu 27. oktoobri 2025 otsus selle koodi hilinenud avaldamise kohta on kirjas väite 2 juures.
+
+**[O]** Kumbki lause üksi ei räägi kogu lugu. Välisosalus ja USA süüdistused ei tõenda, et Eesti hääli oleks muudetud. Avalik kood ja Eesti peatöövõtja ei tee omakorda tarbetuks küsimust, kes kontrollib kontrollijat. Kui audit ütleb korra „ei”, peab olema selge kord, mis siis edasi juhtub, ja selle korra võiks otsustada keegi teine kui ainult valimiste korraldaja ise.
+
 ### Peatüki allikad
 
 1. Riigikogu avaandmed, hääletus 10.11.2025 15:51 UTC (17:51 Eesti aja järgi), eelnõu 679 OE: https://api.riigikogu.ee/api/votings/42bf2e09-0c16-4e1c-b227-478fdb5ad4b9 ; https://www.riigikogu.ee/tegevus/tooulevaade/haaletused/haaletustulemused-kohalolekukontroll/42bf2e09-0c16-4e1c-b227-478fdb5ad4b9/
@@ -1765,6 +1821,15 @@ Tarmo pani kuvatõmmise kõrvale ja kirjutas: *Kõige lihtsam võltsing ei muuda
 18. ERR 15.12.2025, „Teadlane tuvastas e-hääletamise auditeerimissüsteemis mitmeid lünkasid”: https://www.err.ee/1609885552/
 19. IVXV e-hääletamise käsiraamat 0.9 (mäluketas): https://www.valimised.ee/sites/default/files/2025-09/RVT%20korraldus%20nr%2012%20lisa%20IVXV%20e-h%C3%A4%C3%A4letamise%20k%C3%A4siraamat.pdf
 20. Riigikogu pressiteade 09.06.2025 (korruptsioonivastane erikomisjon, e-valimiste turvalisuse avalik arutelu): https://www.riigikogu.ee/pressiteated/korruptsioonivastane-erikomisjon-arutab-avalikult-e-valimiste-turvalisust/
+
+21. Äripäev Radar, TIVI VOTING TECHNOLOGIES OÜ (endine Smartmatic-Cybernetica Centre of Excellence for Internet Voting OÜ), registrikood 12679959, omanikud ja müügitulu, vaadatud 30.12.2026: https://radar.aripaev.ee/ettevote/73439/smartmatic-cybernetica-centre-of-excellence-for-internet-voting-ou
+22. Smartmatic-Cybernetica Centre of Excellence for Internet Voting OÜ, 2025. aasta majandusaasta aruanne, e-Äriregister: https://ariregister.rik.ee/est/company/12679959/file/9014348408
+23. Wikipedia, „Cybernetica (Estonian company)” (asutatud 1997, Küberneetika Instituudi rakendusuuringute üksuse järeltulija): https://en.wikipedia.org/wiki/Cybernetica_(Estonian_company)
+24. Associated Press, USA süüdistus Smartmaticu kaasasutajale ja teistele, august 2024: https://apnews.com/article/smartmatic-venezuela-election-voting-machines-9a3e334f149f962be9d982bf4a11dc43
+25. The Wall Street Journal, „Smartmatic Indicted Over Alleged Bribes”, oktoober 2025, arhiivikoopia: https://archive.ph/2025.10.18-195607/https://www.wsj.com/us-news/law/smartmatic-indicted-over-alleged-bribes-eeb1fa2c
+26. Üks Tartu krants, „Mis juhtus e-häälte auditeerimisel KOV 2025 valimistel?”, 30.11.2025 (blogi autori analüüs): https://gafgaf.infoaed.ee/posts/korduva-kryptogrammi-juhtum/
+27. BNS, „Kovalenko-Kõlvart süüdistab koalitsiooni erikomisjoni töö nurjamises”, Kesknädal, 27.01.2026: https://kesknadal.ee/2026/01/27/kovalenko-kolvart-suudistab-koalitsiooni-erikomisjoni-too-nurjamises/
+28. Delfi, „Faktikontroll: EKRE väidab, et e-valimised on mastaapne pettus, tõendeid aga pole”, 31.10.2025: https://www.delfi.ee/artikkel/120414230/faktikontroll-ekre-vaidab-et-e-valimised-on-mastaapne-pettus-toendeid-aga-pole
 
 > **Reegel 21.** Lisareegel: Enne kui jagad „tänast” uudist, vaata kuupäeva. Enne kui jagad tsitaati, loe ka järgmine lause.
 

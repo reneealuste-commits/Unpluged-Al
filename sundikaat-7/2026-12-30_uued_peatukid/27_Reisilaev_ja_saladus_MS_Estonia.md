@@ -104,6 +104,28 @@ Nüüd, kolmkümmend kaks aastat hiljem, istus Tarmo sama akna all ja laual oli 
 
 Tarmo puhus küünla ära. „Mis on muutunud? Laevad asendusid serveritega. Aga küsimus on sama: kes teab, mida veetakse, ja kes saab seda kontrollida?”
 
+### Tarmo unenägu: Viimane veos (FIKTSIOON)
+
+> **See osa on väljamõeldis.** Järgnev on Tarmo unenägu, mitte fakt ega hüpotees, mida see raamat esitab. Tegelased esinevad ainult oma rollide kaudu. Saatja on täielikult väljamõeldud tegelane: ta ei ole ükski päris meeskonnaliige ega keegi neist inimestest, kelle nimed päästetute nimekirjast kadusid. Unenäos kirjeldatud president on samuti ilukirjanduslik tegelane; tegelikkuses ei ole teada, mida Lennart Meri kapo vastusega tegi. Unenägu ei ole väide selle kohta, mis 28. septembril 1994 juhtus.
+
+Sel ööl nägi Tarmo und.
+
+**Aasta on 1994.** Nõukogude armee lahkub Eestist kiiruga. Laod on pooltühjad ja ohvitserid müüvad maha kõik, mis liigub. Rootsi sõjaväeluure ostab neilt vahendajate kaudu tehnikat, mida NATO pole kunagi näinud: krüptoseadmeid ja radariplokke. Veos läheb reisilaevaga, sest reisilaevale ei pööra keegi tähelepanu, ja toll on saanud käsu autod läbi lasta.
+
+**Kolmas mängija.** Moskvas saab keegi aru, et välja lekib midagi, mis ei tohi lekkida. Tema eesmärk ei ole laeva uputada, vaid peatada üks auto: sõiduk, mida piirivalve ei loendanud ja mis ilmub alles kapo kolmandasse arvutusse. Hukuööl on selle autoga pardal saatja, mees, kes tunneb laeva. Tema ülesanne on kaup kaitsta.
+
+**Torm.** Siin läheb plaan katki ja mängu tuleb juhus. Visiir, mis on aastaid olnud pragunenud, ei pea vastu. Keegi ei uputanud laeva meelega. Saatus lihtsalt segas kõik kaardid kokku.
+
+**Pärast.** Kolm riiki ärkavad sama hirmuga, kuid igaühel on oma saladus. Rootsi ei tohi tunnistada, et vedas salaja kaupa koos reisijatega, ja tahab vraki betooni valada. Moskva ei tohi tunnistada, et tema tehnika oli müügis, ja vaikib. Tallinn on noore riigi pealinn, ja see riik sõltub Rootsist. President käsib kapol autod üle lugeda, saab vastuse ja paneb selle sahtlisse.
+
+**Kadunud.** Saatja jääb ellu. Helikopter viib ta saarele ja sealt edasi. Tema nimi ilmub päästetute nimekirja ja kaob siis sealt, sest tema on ainus, kes teab, mis autos oli. Kumb pool ta ära viis, Rootsi või Moskva, seda ei saa keegi kunagi teada. Teised kaovad nimekirjast hoopis kaose tõttu: kirjavead, topeltnimed. Rahva silmis muutuvad aga kõik üheksa ühe ja sama saladuse osaks.
+
+**Lõpp.** Kolmkümmend aastat hiljem kirjutab ametlik komisjon ausalt, et visiir purunes. See on tõsi, kuid ainult pool tõest: laev uppus tõesti visiiri pärast, aga riigid vaikivad sellepärast, mida laev vedas.
+
+Tarmo ärkas pimedas. Aken oli hall ja ema küünlast oli jäänud ainult vahatilk. Ta istus voodiserval ja ootas, kuni süda rahunes.
+
+**FIKTSIOONI LÕPP.** Tarmo kirjutas märkmikku: *„Torm ei küsinud, kelle saladus pardal oli. Vaikimine pärast seda oli aga inimeste valik.”*
+
 ### Peatüki allikad
 
 1. Ny Teknik, „Estonia: finska radarn missar vrakplundrare” (989 pardal, 852 hukkus, 552 rootslasest 501 suri; Tertnes, kivid ja liiv): https://www.nyteknik.se/fordon/estonia-finska-radarn-missar-vrakplundrare/1873783

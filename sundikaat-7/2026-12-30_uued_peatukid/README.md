@@ -5,5 +5,6 @@ Eestikeelsesse põhikäsikirja lisati kolm uut peatükki XXIII peatüki ja vahek
 - XXIV PEATÜKK — Kes maksab avatud ühiskonna eest: Sorose raha jälg Eestis (koos põhiseaduse kontrolliga)
 - XXV PEATÜKK — Kast, mis näeb kõike: Protei Kopli 81-s
 - XXVI PEATÜKK — Arhiiv, mis vahetas omanikku: Raadio Vaba Euroopa ja Soros
+- XXVII PEATÜKK — Reisilaev ja saladus: M/S Estonia, 28. september 1994 (lisatud 30.12.2026 pärastlõunal)
 
 `Sundikaat7_raamat.md` on uuendatud eestikeelne põhikäsikiri. Teised keeleversioonid (EN, RU, NO, SV, DA, FI, ES, PL) ei ole veel tõlgitud. KDP-sse ei ole midagi üles laaditud.
